@@ -201,7 +201,7 @@
         <input id="rememberLoginCheck" type="checkbox" checked class="w-4 h-4 accent-teal-400 rounded" />
         <span>تذكر دخولي على هذا الهاتف تلقائياً</span>
       </label>
-      <div class="text-center text-[10px] text-teal-200/70">الإصدار 3.0 — بياناتكما محمية ومتزامنة لحظياً</div>
+      <div class="text-center text-[10px] text-teal-200/70">الإصدار 3.2 — بياناتكما محمية ومتزامنة لحظياً</div>
     </div>
   </div>
 
@@ -288,7 +288,7 @@
   <div id="toastContainer"></div>
 
   <script>
-    const APP_VERSION = '3.0.0';
+    const APP_VERSION = '3.2.0';
     const APP_SHARE_URL = 'https://mahmoudbakry133-ctrl.github.io/Mahmoud-Nora/';
     const DIRECT_SALARY_ID = '__direct_salary__';
 
@@ -401,14 +401,14 @@
       },
       {
         id: 'sandwiches_food',
-        name: 'سندوتشات وأكل جاهز وشغل',
+        name: 'فطار وسندوتشات وأكل جاهز',
         icon: '🥪',
         color: '#ea580c',
         defaultBudgetName: 'أكل محمود في العمل',
         subcategories: [
-          { name: 'سندوتشات شعبية وفطار', items: ['سندوتش فول', 'سندوتش طعمية', 'سندوتش بطاطس', 'بطاطس سوري', 'سندوتش جبنة مقلية', 'سندوتش مسقعة / بابا غنوج', 'سندوتش بيض', 'فطار عمر', 'أكل محمود في العمل', 'عجينة طعمية / فول للبيت', 'أخرى'] },
-          { name: 'سندوتشات لحوم وأكل سريع', items: ['سندوتش كبدة إسكندراني', 'سندوتش سجق', 'شاورما فراخ', 'شاورما لحمة', 'حواوشي جاهز', 'برجر جاهز', 'سندوتش كفتة / شيش طاووق', 'هوت دوج / زنجر / كرانشي', 'أخرى'] },
-          { name: 'وجبات ومطاعم ودليفري', items: ['كشري', 'بيتزا', 'كريب', 'فراخ مشوية / بروستد / شواية', 'مشويات (كباب وكفتة)', 'سمك جاهز ومأكولات بحرية', 'فطير مشلتت / فطير شرقي', 'مكرونة وطواجن فرن', 'عصير قصب / كوكتيل / سوبيا', 'قهوة / شاي / مشروب من بره', 'أخرى'] }
+          { name: 'فطار وسندوتشات شعبية', items: ['فول', 'طعمية', 'بطاطس', 'بطاطس سوري', 'باذنجان مخلل / مقلي', 'مسقعة', 'بابا غنوج', 'جبنة مقلية', 'جبنة بالطماطم', 'بيض أومليت / مسلوق', 'شكشوكة', 'عجينة طعمية', 'علبة فول للبيت', 'فطار عمر', 'أكل محمود في العمل', 'أخرى'] },
+          { name: 'سندوتشات لحوم وسريع', items: ['كبدة إسكندراني', 'سجق إسكندراني', 'شاورما فراخ', 'شاورما لحمة', 'حواوشي جاهز', 'برجر جاهز', 'كفتة', 'شيش طاووق', 'بانيه / زنجر / كرانشي', 'هوت دوج / سوسيس', 'أخرى'] },
+          { name: 'وجبات ومطاعم ودليفري', items: ['كشري', 'بيتزا', 'كريب', 'فراخ مشوية / بروستد / شواية', 'مشويات (كباب وكفتة)', 'سمك مشوي / مقلي جاهز', 'فطير مشلتت / فطير شرقي', 'مكرونة وطواجن فرن', 'سلطات ومقبلات جاهزة (حمص / طحينة / تومية)', 'عصير قصب / كوكتيل / سوبيا', 'قهوة / شاي من بره', 'أخرى'] }
         ]
       },
       {
@@ -523,6 +523,26 @@
         ]
       },
       {
+        id: 'travel_vacation',
+        name: 'سفر ومصايف ورحلات',
+        icon: '✈️',
+        color: '#0369a1',
+        defaultBudgetName: 'مصروف البيت والخزين',
+        subcategories: [
+          { name: 'إقامة وتذاكر ورحلات', items: ['حجز فندق / شاليه / مصيف', 'تذاكر طيران / قطار / أتوبيس سفر', 'مستلزمات مصيف وبحر', 'هدايا وتذكارات سفر', 'أخرى'] }
+        ]
+      },
+      {
+        id: 'pets_garden',
+        name: 'نباتات وحديقة وحيوانات أليفة',
+        icon: '🌿',
+        color: '#15803d',
+        defaultBudgetName: 'مصروف البيت والخزين',
+        subcategories: [
+          { name: 'زرع وحيوانات أليفة', items: ['زرع ونباتات بلكونة / تربة وسماد', 'أكل قطط / عصافير / أسماك', 'رمل قطط ومستلزمات', 'كشف وتطعيم بيطري', 'أخرى'] }
+        ]
+      },
+      {
         id: 'other',
         name: 'أخرى (كتابة يدوية)',
         icon: '📝',
@@ -537,9 +557,9 @@
     const QUICK_FAVORITES = [
       { label: '🛺 توكتوك', catId: 'transport', subName: 'مواصلات عامة وتطبيقات', itemName: 'توكتوك' },
       { label: '🚐 ميكروباص', catId: 'transport', subName: 'مواصلات عامة وتطبيقات', itemName: 'ميكروباص' },
-      { label: '🥙 سندوتش فول', catId: 'sandwiches_food', subName: 'سندوتشات شعبية وفطار', itemName: 'سندوتش فول' },
-      { label: '🧆 طعمية', catId: 'sandwiches_food', subName: 'سندوتشات شعبية وفطار', itemName: 'سندوتش طعمية' },
-      { label: '🥪 فطار عمر', catId: 'sandwiches_food', subName: 'سندوتشات شعبية وفطار', itemName: 'فطار عمر' },
+      { label: '🥙 سندوتش فول', catId: 'sandwiches_food', subName: 'فطار وسندوتشات شعبية', itemName: 'فول' },
+      { label: '🧆 طعمية', catId: 'sandwiches_food', subName: 'فطار وسندوتشات شعبية', itemName: 'طعمية' },
+      { label: '🥪 فطار عمر', catId: 'sandwiches_food', subName: 'فطار وسندوتشات شعبية', itemName: 'فطار عمر' },
       { label: '🍗 بانيه', catId: 'poultry_meat', subName: 'دواجن وطيور طازجة', itemName: 'بانيه' },
       { label: '🥚 كرتونة بيض', catId: 'dairy_breakfast', subName: 'ألبان وبيض وزبادي', itemName: 'كرتونة بيض أبيض / أحمر' },
       { label: '🥛 لبن', catId: 'dairy_breakfast', subName: 'ألبان وبيض وزبادي', itemName: 'لبن سايب / جاموسي' },
@@ -712,7 +732,28 @@
     let activeTab = 'dashboard'; // dashboard | budget | expenses | basket | settings
     let expenseFilter = { user: 'all', catId: 'all', budgetId: 'all', search: '' };
     let budgetTypeFilter = 'all';
-    let basketPickerState = { catId: 'poultry_meat', subName: 'دواجن وطيور طازجة', itemName: '', isCustom: false };
+    let basketPickerState = { catId: 'produce', subName: 'خضار يومي وأساسي', selected: [], isCustom: false };
+    let analyticsState = {
+      monthKey: '',
+      user: 'all',
+      type: 'all',
+      selectedBudgetIds: null, // null = all selected
+      showEmptyDays: false,
+      sortBy: 'spent_desc'
+    };
+    let calcState = {
+      expr: '',
+      result: '0',
+      salary: '',
+      preset: 'egypt_family',
+      customEss: 60,
+      customVar: 25,
+      customSav: 15,
+      deductFixed: true,
+      deductDebt: true,
+      emergency5: false,
+      goalPrice: ''
+    };
     let chartInstances = {};
     let lastLocalMutationAt = 0;
     let isPushingCloud = false;
@@ -799,6 +840,19 @@
 
     function getActiveUser() {
       return state.users[state.activeUserId] || state.users.mahmoud;
+    }
+
+    function getLocalTodayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    // Mahmoud has full edit/delete control over all records; Nora edits her own
+    function canEditRecord(ownerUserId) {
+      return state.activeUserId === 'mahmoud' || ownerUserId === state.activeUserId;
     }
 
     function logActivity(text) {
@@ -1270,6 +1324,8 @@
       else if (activeTab === 'budget') renderBudgetTab(main);
       else if (activeTab === 'expenses') renderExpensesTab(main);
       else if (activeTab === 'basket') renderBasketTab(main);
+      else if (activeTab === 'analytics') renderAnalyticsTab(main);
+      else if (activeTab === 'calculator') renderCalculatorTab(main);
       else if (activeTab === 'settings') renderSettingsTab(main);
       if (window.lucide) lucide.createIcons();
     }
@@ -1382,6 +1438,24 @@
           <button type="button" id="qaPayDebt" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2 flex flex-col items-center gap-1 hover:border-brand-500 active:scale-95 transition">
             <span class="w-8 h-8 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-300 flex items-center justify-center"><i data-lucide="hand-coins" class="w-4 h-4"></i></span>
             <span class="text-[10px] font-bold text-slate-700 dark:text-slate-200">الديون</span>
+          </button>
+        </section>
+
+        <!-- Pro Tools Strip: Dynamic Analytics & Smart Salary Calculator -->
+        <section class="grid grid-cols-2 gap-2">
+          <button type="button" id="qaOpenAnalytics" class="bg-gradient-to-l from-indigo-600 to-indigo-700 text-white rounded-2xl p-3 flex items-center justify-between shadow-sm active:scale-[0.98] transition">
+            <div class="text-right">
+              <div class="text-xs font-extrabold">التحليل والمقارنة</div>
+              <div class="text-[10px] text-indigo-100">نسب الأقسام ويوم بيوم</div>
+            </div>
+            <span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i data-lucide="bar-chart-3" class="w-5 h-5"></i></span>
+          </button>
+          <button type="button" id="qaOpenCalculator" class="bg-gradient-to-l from-emerald-600 to-teal-700 text-white rounded-2xl p-3 flex items-center justify-between shadow-sm active:scale-[0.98] transition">
+            <div class="text-right">
+              <div class="text-xs font-extrabold">الحاسبة الذكية</div>
+              <div class="text-[10px] text-emerald-100">آلة حاسبة + تقسيم المرتب</div>
+            </div>
+            <span class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center"><i data-lucide="calculator" class="w-5 h-5"></i></span>
           </button>
         </section>
 
@@ -1558,6 +1632,8 @@
       document.getElementById('qaShoppingList').addEventListener('click', () => { activeTab = 'basket'; renderAll(); });
       document.getElementById('qaGoBudget').addEventListener('click', () => { activeTab = 'budget'; renderAll(); });
       document.getElementById('qaPayDebt').addEventListener('click', openDebtModal);
+      document.getElementById('qaOpenAnalytics').addEventListener('click', () => { analyticsState.monthKey = state.activeMonthKey; analyticsState.selectedBudgetIds = null; activeTab = 'analytics'; renderAll(); });
+      document.getElementById('qaOpenCalculator').addEventListener('click', () => { activeTab = 'calculator'; renderAll(); });
       document.getElementById('btnDebtModal').addEventListener('click', openDebtModal);
       document.getElementById('btnOpenMiniChat').addEventListener('click', openMiniChatModal);
       document.getElementById('btnViewAllExpenses').addEventListener('click', () => { activeTab = 'expenses'; renderAll(); });
@@ -1650,6 +1726,16 @@
       const filteredBudgets = (month.budgets || []).filter(b => budgetTypeFilter === 'all' || b.type === budgetTypeFilter);
 
       container.innerHTML = `
+        <!-- Quick Shortcut Bar to Analytics & Smart Salary Calculator -->
+        <section class="grid grid-cols-2 gap-2">
+          <button type="button" id="btnBudOpenAnalytics" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>تحليل ومقارنة الأقسام</span>
+          </button>
+          <button type="button" id="btnBudOpenCalc" class="py-2.5 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+            <i data-lucide="calculator" class="w-4 h-4"></i><span>حاسبة المرتب الذكية</span>
+          </button>
+        </section>
+
         <!-- Dynamic Allocation Bar -->
         <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm">
           <div class="flex items-center justify-between">
@@ -1776,6 +1862,8 @@
         </section>
       `;
 
+      document.getElementById('btnBudOpenAnalytics').addEventListener('click', () => { analyticsState.monthKey = state.activeMonthKey; analyticsState.selectedBudgetIds = null; activeTab = 'analytics'; renderAll(); });
+      document.getElementById('btnBudOpenCalc').addEventListener('click', () => { activeTab = 'calculator'; renderAll(); });
       document.getElementById('btnAddIncome').addEventListener('click', () => openIncomeModal());
       document.getElementById('btnAddBudget').addEventListener('click', () => openBudgetModal());
       container.querySelectorAll('.bfilter-btn').forEach(btn => {
@@ -1851,7 +1939,7 @@
       document.getElementById('btnConfirmQuickSpend').addEventListener('click', () => {
         const amt = Number(document.getElementById('qsAmount').value);
         if (!amt || amt <= 0) { showToast('أدخل مبلغاً صحيحاً', 'error'); return; }
-        const todayStr = new Date().toISOString().slice(0, 10);
+        const todayStr = getLocalTodayStr();
         const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
         const nowIso = new Date().toISOString();
         month.expenses.unshift({
@@ -1882,7 +1970,7 @@
     function renderExpensesTab(container) {
       const month = getCurrentMonth();
       const all = month.expenses || [];
-      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayStr = getLocalTodayStr();
       const todayTotal = all.filter(e => e.date === todayStr).reduce((s, e) => s + (Number(e.amount) || 0), 0);
 
       const filtered = all.filter(e => {
@@ -1972,7 +2060,7 @@
                   const usr = state.users[e.userId] || state.users.mahmoud;
                   const isDirect = e.budgetId === DIRECT_SALARY_ID;
                   const bud = isDirect ? null : (month.budgets || []).find(b => b.id === e.budgetId);
-                  const isOwner = e.userId === state.activeUserId;
+                  const isOwner = canEditRecord(e.userId);
                   return `
                     <div class="p-3 flex items-start justify-between gap-2.5">
                       <div class="flex items-start gap-2.5 min-w-0">
@@ -2029,7 +2117,7 @@
         btn.addEventListener('click', () => {
           const exp = all.find(x => x.id === btn.dataset.editExp);
           if (!exp) return;
-          if (exp.userId !== state.activeUserId) { showToast(`هذا المصروف أضافه ${state.users[exp.userId].name}`, 'warn'); return; }
+          if (!canEditRecord(exp.userId)) { showToast(`هذا المصروف أضافه ${state.users[exp.userId].name}`, 'warn'); return; }
           openExpenseModal(exp);
         });
       });
@@ -2038,7 +2126,7 @@
         btn.addEventListener('click', () => {
           const exp = all.find(x => x.id === btn.dataset.delExp);
           if (!exp) return;
-          if (exp.userId !== state.activeUserId) { showToast(`لا يمكن حذف مصروف أضافه ${state.users[exp.userId].name}`, 'warn'); return; }
+          if (!canEditRecord(exp.userId)) { showToast(`لا يمكن حذف مصروف أضافه ${state.users[exp.userId].name}`, 'warn'); return; }
           openConfirmModal(`حذف "${exp.itemName}" (${fmt(exp.amount)} ج)؟`, () => {
             month.expenses = month.expenses.filter(x => x.id !== exp.id);
             state.deletedIds.push(exp.id);
@@ -2059,77 +2147,100 @@
       const pending = list.filter(x => !x.done);
       const done = list.filter(x => x.done);
       const curCat = getCatById(basketPickerState.catId);
-      if (!curCat.subcategories.some(s => s.name === basketPickerState.subName)) {
+      if (basketPickerState.subName !== '__ALL__' && !curCat.subcategories.some(s => s.name === basketPickerState.subName)) {
         basketPickerState.subName = curCat.subcategories[0].name;
       }
-      const curSub = curCat.subcategories.find(s => s.name === basketPickerState.subName) || curCat.subcategories[0];
+      const visibleItems = basketPickerState.subName === '__ALL__'
+        ? Array.from(new Set(curCat.subcategories.flatMap(sub => sub.items.filter(i => i !== 'أخرى')))).concat(['أخرى'])
+        : (curCat.subcategories.find(s => s.name === basketPickerState.subName) || curCat.subcategories[0]).items;
+
+      const selList = basketPickerState.selected || [];
 
       container.innerHTML = `
-        <!-- Top Bar Back + Title -->
         <section class="flex items-center justify-between">
           <div>
             <h2 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-1.5">🧺 سلة طلبات البيت</h2>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">الطلبات لا تُحسب كمصروف إلا عند الضغط على "تم الشراء"</p>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">اختر كذا صنف مرة واحدة — ولا تُحسب كمصروف إلا عند "تم الشراء"</p>
           </div>
           <button type="button" id="btnBasketBack" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200">رجوع</button>
         </section>
 
-        <!-- Smart Catalog Search + Hierarchical Picker for Basket -->
+        <!-- Dropdowns + Multi-Select Picker for Basket -->
         <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
           <div class="relative">
             <i data-lucide="search" class="w-4 h-4 text-brand-600 absolute right-3 top-2.5"></i>
-            <input id="basketCatalogSearch" type="text" placeholder="ابحث في 400+ صنف أو اكتب أي منتج لإضافته للسلة..." class="w-full pr-9 pl-3 py-2 text-xs bg-brand-50/70 dark:bg-slate-900 border border-brand-200 dark:border-slate-700 rounded-xl font-bold focus:outline-none focus:border-brand-600" />
+            <input id="basketCatalogSearch" type="text" placeholder="ابحث واقتراحات سريعة (طماطم، خيار، فول، بانيه...)" class="w-full pr-9 pl-3 py-2 text-xs bg-brand-50/70 dark:bg-slate-900 border border-brand-200 dark:border-slate-700 rounded-xl font-bold focus:outline-none focus:border-brand-600" />
             <div id="basketSearchResults" class="hidden absolute left-0 right-0 top-10 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-20 max-h-52 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700"></div>
           </div>
 
-          <!-- Category -> Subcategory -> Item Picker -->
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="basketCatRow">
-            ${BASE_CATALOG.map(c => `
-              <button type="button" data-bcid="${c.id}" class="bcat-chip shrink-0 px-2.5 py-1 rounded-xl text-[11px] font-bold border ${c.id === basketPickerState.catId ? 'bg-brand-700 text-white border-brand-700' : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'}">
-                ${c.icon} ${escapeHtml(c.name)}
-              </button>
-            `).join('')}
-          </div>
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="basketSubRow">
-            ${curCat.subcategories.map(s => `
-              <button type="button" data-bsname="${escapeHtml(s.name)}" class="bsub-chip shrink-0 px-2.5 py-1 rounded-lg text-[10px] font-bold border ${s.name === basketPickerState.subName ? 'bg-slate-800 dark:bg-teal-600 text-white border-slate-800' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-600'}">
-                ${escapeHtml(s.name)}
-              </button>
-            `).join('')}
-          </div>
-          <div class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700" id="basketItemRow">
-            ${curSub.items.map(it => {
-              const isOther = it === 'أخرى';
-              const active = isOther ? basketPickerState.isCustom : (!basketPickerState.isCustom && basketPickerState.itemName === it);
-              return `
-                <button type="button" data-biname="${escapeHtml(it)}" class="bitem-chip px-2 py-1 rounded-lg text-[11px] font-bold border ${active ? (isOther ? 'bg-amber-600 text-white border-amber-600' : 'bg-brand-600 text-white border-brand-600') : (isOther ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-300' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700')}">
-                  ${isOther ? '✏️ أخرى (كتابة يدوية)' : escapeHtml(it)}
-                </button>
-              `;
-            }).join('')}
+          <!-- Category & Subcategory Dropdowns -->
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">القسم الرئيسي (الأصل)</label>
+              <select id="basketCatSelect" class="w-full px-2.5 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold">
+                ${BASE_CATALOG.map(c => `<option value="${c.id}" ${c.id === basketPickerState.catId ? 'selected' : ''}>${c.icon} ${escapeHtml(c.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">التصنيف الفرعي (الفرع)</label>
+              <select id="basketSubSelect" class="w-full px-2.5 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold">
+                <option value="__ALL__" ${basketPickerState.subName === '__ALL__' ? 'selected' : ''}>📋 كل أصناف القسم</option>
+                ${curCat.subcategories.map(sub => `<option value="${escapeHtml(sub.name)}" ${sub.name === basketPickerState.subName ? 'selected' : ''}>${escapeHtml(sub.name)}</option>`).join('')}
+              </select>
+            </div>
           </div>
 
-          <div id="basketCustomWrap" class="${basketPickerState.isCustom ? '' : 'hidden'} space-y-1.5">
-            <input id="basketCustomName" type="text" value="${escapeHtml(basketPickerState.itemName)}" placeholder="اكتب اسم الطلب يدوياً..." class="w-full px-3 py-2 text-xs bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-xl font-bold" />
-            <label class="flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 font-semibold">
-              <input id="basketSaveToCatalog" type="checkbox" checked class="accent-brand-700" />
-              <span>حفظ هذا الصنف في الكتالوج للبحث السريع مستقبلاً</span>
-            </label>
+          <!-- Multi-Select Items -->
+          <div>
+            <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 mb-1">اضغط لاختيار صنف أو أكثر (يمكنك التنقل بين الأقسام واختياراتك محفوظة):</div>
+            <div class="flex flex-wrap gap-1.5 max-h-32 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700" id="basketItemRow">
+              ${visibleItems.map(it => {
+                const isOther = it === 'أخرى';
+                const isPicked = !isOther && selList.some(x => x.name === it);
+                return `
+                  <button type="button" data-biname="${escapeHtml(it)}" class="bitem-chip px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition ${isOther ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border-amber-300' : (isPicked ? 'bg-brand-600 text-white border-brand-600 shadow-sm' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700')}">
+                    ${isOther ? '✏️ أخرى (كتابة يدوية)' : ((isPicked ? '✓ ' : '+ ') + escapeHtml(it))}
+                  </button>
+                `;
+              }).join('')}
+            </div>
           </div>
+
+          <div id="basketCustomWrap" class="${basketPickerState.isCustom ? '' : 'hidden'} flex gap-1.5">
+            <input id="basketCustomName" type="text" placeholder="اكتب اسم الصنف المخصص..." class="flex-1 px-3 py-2 text-xs bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-xl font-bold" />
+            <button type="button" id="btnAddBasketCustom" class="px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold shrink-0">إضافة</button>
+          </div>
+
+          <!-- Selected Tray -->
+          ${selList.length > 0 ? `
+            <div class="p-2.5 rounded-xl bg-brand-50/70 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800 space-y-1.5">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-extrabold text-brand-800 dark:text-teal-300">الأصناف المختارة (${selList.length}):</span>
+                <button type="button" id="btnClearBasketSel" class="text-[10px] font-bold text-rose-600">مسح المختار</button>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${selList.map((x, idx) => `
+                  <button type="button" data-rm-bsel="${idx}" class="rm-bsel-btn px-2 py-1 rounded-full bg-white dark:bg-slate-800 border border-brand-300 dark:border-brand-700 text-[11px] font-bold text-brand-800 dark:text-teal-200 flex items-center gap-1">
+                    <span>${escapeHtml(x.name)}</span><span class="text-rose-500 font-black">×</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
 
           <div class="flex gap-1.5">
-            <input id="basketNoteInput" type="text" placeholder="الكمية / ملاحظة (مثال: كيلو كل نص لوحده، من عند عكوش...)" class="flex-1 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
-            <button type="button" id="btnAddBasketItem" class="px-4 py-2 rounded-xl bg-brand-700 text-white text-xs font-extrabold shrink-0">+ للسلة</button>
+            <input id="basketNoteInput" type="text" placeholder="ملاحظة / كمية (اختياري)..." class="flex-1 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
+            <button type="button" id="btnAddBasketItem" class="px-4 py-2 rounded-xl bg-brand-700 text-white text-xs font-extrabold shrink-0">
+              ${selList.length > 0 ? `+ للسلة (${selList.length})` : '+ للسلة'}
+            </button>
           </div>
         </section>
 
         <!-- Pending Basket List -->
         <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">مطلوب شراؤه (${pending.length})</h3>
-          </div>
+          <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">مطلوب شراؤه (${pending.length})</h3>
           ${pending.length === 0 ? `
-            <div class="text-center py-6 text-xs text-slate-400 bg-slate-50 dark:bg-slate-900/40 rounded-xl border border-dashed border-slate-200 dark:border-slate-700">السلة فاضية — اختار أي صنف من فوق واضغط "+ للسلة"</div>
+            <div class="text-center py-6 text-xs text-slate-400 bg-slate-50 dark:bg-slate-900/40 rounded-xl border border-dashed border-slate-200 dark:border-slate-700">السلة فاضية — اختار صنف أو أكثر من فوق واضغط "+ للسلة"</div>
           ` : pending.map(item => {
             const usr = state.users[item.userId] || state.users.nora;
             const cat = getCatById(item.catId || 'pantry_spices');
@@ -2152,7 +2263,6 @@
           }).join('')}
         </section>
 
-        <!-- Purchased History -->
         ${done.length > 0 ? `
           <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2">
             <div class="flex items-center justify-between">
@@ -2171,35 +2281,54 @@
 
       document.getElementById('btnBasketBack').addEventListener('click', () => { activeTab = 'dashboard'; renderAll(); });
 
-      container.querySelectorAll('.bcat-chip').forEach(btn => {
-        btn.addEventListener('click', () => {
-          basketPickerState.catId = btn.dataset.bcid;
-          basketPickerState.isCustom = (basketPickerState.catId === 'other');
-          if (!basketPickerState.isCustom) basketPickerState.itemName = '';
-          renderAll();
-        });
+      document.getElementById('basketCatSelect').addEventListener('change', (ev) => {
+        basketPickerState.catId = ev.target.value;
+        basketPickerState.subName = getCatById(basketPickerState.catId).subcategories[0].name;
+        basketPickerState.isCustom = (basketPickerState.catId === 'other');
+        renderAll();
       });
-      container.querySelectorAll('.bsub-chip').forEach(btn => {
-        btn.addEventListener('click', () => { basketPickerState.subName = btn.dataset.bsname; renderAll(); });
+      document.getElementById('basketSubSelect').addEventListener('change', (ev) => {
+        basketPickerState.subName = ev.target.value;
+        renderAll();
       });
+
       container.querySelectorAll('.bitem-chip').forEach(btn => {
         btn.addEventListener('click', () => {
           const it = btn.dataset.biname;
           if (it === 'أخرى') {
-            basketPickerState.isCustom = true;
-            basketPickerState.itemName = '';
+            basketPickerState.isCustom = !basketPickerState.isCustom;
             renderAll();
             const inp = document.getElementById('basketCustomName');
-            if (inp) inp.focus();
+            if (inp && basketPickerState.isCustom) inp.focus();
           } else {
-            basketPickerState.isCustom = false;
-            basketPickerState.itemName = it;
+            const idx = basketPickerState.selected.findIndex(x => x.name === it);
+            if (idx >= 0) basketPickerState.selected.splice(idx, 1);
+            else basketPickerState.selected.push({ name: it, catId: basketPickerState.catId, subName: basketPickerState.subName === '__ALL__' ? curCat.subcategories[0].name : basketPickerState.subName });
             renderAll();
           }
         });
       });
 
-      // Live search in Basket
+      const addCustBtn = document.getElementById('btnAddBasketCustom');
+      if (addCustBtn) {
+        addCustBtn.addEventListener('click', () => {
+          const val = document.getElementById('basketCustomName').value.trim();
+          if (!val) return;
+          if (!basketPickerState.selected.some(x => x.name === val)) {
+            basketPickerState.selected.push({ name: val, catId: basketPickerState.catId, subName: 'أصناف مضافة', isCustom: true });
+          }
+          document.getElementById('basketCustomName').value = '';
+          renderAll();
+        });
+      }
+
+      const clrSel = document.getElementById('btnClearBasketSel');
+      if (clrSel) clrSel.addEventListener('click', () => { basketPickerState.selected = []; renderAll(); });
+
+      container.querySelectorAll('.rm-bsel-btn').forEach(btn => {
+        btn.addEventListener('click', () => { basketPickerState.selected.splice(Number(btn.dataset.rmBsel), 1); renderAll(); });
+      });
+
       const bSearch = document.getElementById('basketCatalogSearch');
       const bRes = document.getElementById('basketSearchResults');
       bSearch.addEventListener('input', () => {
@@ -2213,29 +2342,44 @@
               <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100">${h.catIcon} ${escapeHtml(h.itemName)}</div>
               <div class="text-[10px] text-slate-500">${escapeHtml(h.catName)} ← ${escapeHtml(h.subName)}</div>
             </div>
-            <span class="text-[10px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full">إضافة</span>
+            <span class="text-[10px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-full">+ تحديد</span>
           </button>
         `).join('');
-        html += `<button type="button" id="btnBasketSearchCustom" class="w-full text-right px-3 py-2 bg-amber-50 dark:bg-amber-950/40 text-xs font-extrabold text-amber-800 dark:text-amber-300">✏️ إضافة "${escapeHtml(bSearch.value.trim())}" للسلة وحفظه في الكتالوج</button>`;
+        html += `<button type="button" id="btnBasketSearchCustom" class="w-full text-right px-3 py-2 bg-amber-50 dark:bg-amber-950/40 text-xs font-extrabold text-amber-800 dark:text-amber-300">✏️ تحديد "${escapeHtml(bSearch.value.trim())}" وإضافته</button>`;
         bRes.innerHTML = html;
         bRes.classList.remove('hidden');
 
         bRes.querySelectorAll('.bhit-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             const h = hits[Number(btn.dataset.bhit)];
-            addItemToBasket(h.itemName, h.catId, h.subName, document.getElementById('basketNoteInput').value.trim(), false);
+            if (!basketPickerState.selected.some(x => x.name === h.itemName)) {
+              basketPickerState.selected.push({ name: h.itemName, catId: h.catId, subName: h.subName });
+            }
+            bSearch.value = ''; bRes.classList.add('hidden'); renderAll();
           });
         });
         document.getElementById('btnBasketSearchCustom').addEventListener('click', () => {
-          addItemToBasket(bSearch.value.trim(), 'other', 'أصناف مضافة', document.getElementById('basketNoteInput').value.trim(), true);
+          const v = bSearch.value.trim();
+          if (v && !basketPickerState.selected.some(x => x.name === v)) {
+            basketPickerState.selected.push({ name: v, catId: 'other', subName: 'أصناف مضافة', isCustom: true });
+          }
+          bSearch.value = ''; bRes.classList.add('hidden'); renderAll();
         });
       });
 
       document.getElementById('btnAddBasketItem').addEventListener('click', () => {
-        const finalName = basketPickerState.isCustom ? (document.getElementById('basketCustomName').value.trim()) : basketPickerState.itemName;
-        if (!finalName) { showToast('اختر صنفاً من القائمة أو اكتب في خانة أخرى', 'error'); return; }
-        const saveToCat = basketPickerState.isCustom && document.getElementById('basketSaveToCatalog').checked;
-        addItemToBasket(finalName, basketPickerState.catId, basketPickerState.subName, document.getElementById('basketNoteInput').value.trim(), saveToCat);
+        const note = document.getElementById('basketNoteInput').value.trim();
+        const customInputVal = document.getElementById('basketCustomName') ? document.getElementById('basketCustomName').value.trim() : '';
+        const toAdd = [...basketPickerState.selected];
+        if (toAdd.length === 0 && customInputVal) {
+          toAdd.push({ name: customInputVal, catId: basketPickerState.catId, subName: 'أصناف مضافة', isCustom: true });
+        }
+        if (toAdd.length === 0) { showToast('اختر صنفاً واحداً على الأقل لإضافته للسلة', 'error'); return; }
+        toAdd.forEach(x => addItemToBasket(x.name, x.catId, x.subName, note, !!x.isCustom, true));
+        basketPickerState.selected = [];
+        saveState();
+        renderAll();
+        showToast(`تمت إضافة ${toAdd.length} صنف إلى السلة`);
       });
 
       container.querySelectorAll('[data-buy-shop]').forEach(btn => {
@@ -2264,11 +2408,11 @@
       }
     }
 
-    function addItemToBasket(name, catId, subName, note, saveToCustomCatalog) {
+    function addItemToBasket(name, catId, subName, note, saveToCustomCatalog, skipRender = false) {
       if (!name) return;
       const nowIso = new Date().toISOString();
       state.shoppingList.unshift({
-        id: 'shop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        id: 'shop_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         name, catId: catId || 'pantry_spices', subName: subName || 'طلبات البيت', note: note || '',
         done: false, userId: state.activeUserId, updatedAt: nowIso
       });
@@ -2278,10 +2422,574 @@
         }
       }
       logActivity(`أضاف "${name}" إلى سلة طلبات البيت`);
-      basketPickerState.itemName = '';
-      saveState();
-      renderAll();
-      showToast(`تمت إضافة "${name}" إلى السلة`);
+      if (!skipRender) {
+        saveState();
+        renderAll();
+        showToast(`تمت إضافة "${name}" إلى السلة`);
+      }
+    }
+
+    // =========================================================================
+    // 9C. DYNAMIC ANALYTICS & SECTION COMPARISON PAGE (صفحة التحليل والمقارنة)
+    // =========================================================================
+    function renderAnalyticsTab(container) {
+      const monthKeys = Object.keys(state.months).sort().reverse();
+      if (!analyticsState.monthKey || !state.months[analyticsState.monthKey]) {
+        analyticsState.monthKey = state.activeMonthKey;
+      }
+      const month = state.months[analyticsState.monthKey] || getCurrentMonth();
+      const allBudgets = month.budgets || [];
+      const typeFilteredBudgets = allBudgets.filter(b => analyticsState.type === 'all' || b.type === analyticsState.type);
+
+      // Initialize checked budgets if null
+      if (!Array.isArray(analyticsState.selectedBudgetIds)) {
+        analyticsState.selectedBudgetIds = allBudgets.map(b => b.id);
+      }
+      const selSet = new Set(analyticsState.selectedBudgetIds);
+
+      // Filter expenses by user
+      const monthExpenses = (month.expenses || []).filter(e => analyticsState.user === 'all' || e.userId === analyticsState.user);
+      const totalMonthSpent = monthExpenses.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+
+      // Compute per-section stats
+      const byBudSpent = {};
+      const byBudCount = {};
+      let directSalarySpent = 0;
+      monthExpenses.forEach(e => {
+        const amt = Number(e.amount) || 0;
+        if (e.budgetId && e.budgetId !== DIRECT_SALARY_ID) {
+          byBudSpent[e.budgetId] = (byBudSpent[e.budgetId] || 0) + amt;
+          byBudCount[e.budgetId] = (byBudCount[e.budgetId] || 0) + 1;
+        } else {
+          directSalarySpent += amt;
+        }
+      });
+
+      let rows = typeFilteredBudgets.filter(b => selSet.has(b.id)).map(b => {
+        const planned = Number(b.planned) || 0;
+        const spent = byBudSpent[b.id] || 0;
+        const count = byBudCount[b.id] || 0;
+        const remaining = planned - spent;
+        const pct = planned > 0 ? Math.round((spent / planned) * 100) : (spent > 0 ? 100 : 0);
+        const shareOfTotal = totalMonthSpent > 0 ? Math.round((spent / totalMonthSpent) * 100) : 0;
+        return { ...b, planned, spent, count, remaining, pct, shareOfTotal };
+      });
+
+      if (analyticsState.sortBy === 'spent_desc') rows.sort((a, b) => b.spent - a.spent);
+      else if (analyticsState.sortBy === 'pct_desc') rows.sort((a, b) => b.pct - a.pct);
+      else if (analyticsState.sortBy === 'planned_desc') rows.sort((a, b) => b.planned - a.planned);
+      else if (analyticsState.sortBy === 'rem_asc') rows.sort((a, b) => a.remaining - b.remaining);
+
+      const selPlannedSum = rows.reduce((acc, r) => acc + r.planned, 0);
+      const selSpentSum = rows.reduce((acc, r) => acc + r.spent, 0);
+      const selRemSum = selPlannedSum - selSpentSum;
+      const selPct = selPlannedSum > 0 ? Math.round((selSpentSum / selPlannedSum) * 100) : 0;
+
+      // Day-by-Day Analysis (Day 1, Day 2, Day 3...)
+      const [yStr, mStr] = (month.key || '2026-12').split('-');
+      const daysInMonth = new Date(Number(yStr), Number(mStr), 0).getDate() || 30;
+      const dailyList = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${yStr}-${mStr}-${String(d).padStart(2, '0')}`;
+        const dayExps = monthExpenses.filter(e => e.date === dateStr && (selSet.size === 0 || !e.budgetId || e.budgetId === DIRECT_SALARY_ID || selSet.has(e.budgetId)));
+        const total = dayExps.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+        const mTotal = dayExps.filter(e => e.userId === 'mahmoud').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+        const nTotal = dayExps.filter(e => e.userId === 'nora').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+        dailyList.push({ day: d, dateStr, total, mTotal, nTotal, count: dayExps.length, items: dayExps });
+      }
+      const activeDays = dailyList.filter(x => x.total > 0);
+      const maxDay = activeDays.length > 0 ? [...activeDays].sort((a, b) => b.total - a.total)[0] : null;
+      const avgDaily = activeDays.length > 0 ? Math.round(activeDays.reduce((s, x) => s + x.total, 0) / activeDays.length) : 0;
+      const shownDays = analyticsState.showEmptyDays ? dailyList : activeDays;
+
+      container.innerHTML = `
+        <!-- Top Header -->
+        <section class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-1.5">📊 التحليل الديناميكي والمقارنة</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">نسب الصرف لكل قسم ومصروفات الشهر يوم بيوم</p>
+          </div>
+          <button type="button" id="btnAnaBack" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200">رجوع</button>
+        </section>
+
+        <!-- Dynamic Filter Controls (Dropdowns + User + Sort + Section Checkboxes) -->
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">الشهر المحلل</label>
+              <select id="anaMonthDrop" class="w-full px-2.5 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold">
+                ${monthKeys.map(k => `<option value="${escapeHtml(k)}" ${k === month.key ? 'selected' : ''}>${escapeHtml(state.months[k].label)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 mb-0.5">ترتيب الأقسام حسب</label>
+              <select id="anaSortDrop" class="w-full px-2.5 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold">
+                <option value="spent_desc" ${analyticsState.sortBy === 'spent_desc' ? 'selected' : ''}>الأعلى صرفاً</option>
+                <option value="pct_desc" ${analyticsState.sortBy === 'pct_desc' ? 'selected' : ''}>الأعلى نسبة (%)</option>
+                <option value="planned_desc" ${analyticsState.sortBy === 'planned_desc' ? 'selected' : ''}>الأكبر ميزانية</option>
+                <option value="rem_asc" ${analyticsState.sortBy === 'rem_asc' ? 'selected' : ''}>الأقل متبقياً</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <select id="anaUserDrop" class="w-full px-2.5 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold">
+              <option value="all" ${analyticsState.user === 'all' ? 'selected' : ''}>👥 الكل (محمود ونورا)</option>
+              <option value="mahmoud" ${analyticsState.user === 'mahmoud' ? 'selected' : ''}>👨 ${escapeHtml(state.users.mahmoud.name)} فقط</option>
+              <option value="nora" ${analyticsState.user === 'nora' ? 'selected' : ''}>👩 ${escapeHtml(state.users.nora.name)} فقط</option>
+            </select>
+            <select id="anaTypeDrop" class="w-full px-2.5 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold">
+              <option value="all" ${analyticsState.type === 'all' ? 'selected' : ''}>كل الأنواع (ثابت + متغير)</option>
+              <option value="fixed" ${analyticsState.type === 'fixed' ? 'selected' : ''}>المصروفات الثابتة فقط</option>
+              <option value="variable" ${analyticsState.type === 'variable' ? 'selected' : ''}>المصروفات المتغيرة فقط</option>
+            </select>
+          </div>
+
+          <!-- Interactive Checkboxes to Compare Specific Sections -->
+          <details class="bg-slate-50 dark:bg-slate-900/60 rounded-xl p-2.5 border border-slate-200 dark:border-slate-700">
+            <summary class="text-xs font-extrabold text-indigo-700 dark:text-indigo-300 cursor-pointer flex items-center justify-between">
+              <span>☑️ اختيار أقسام محددة للمقارنة (${rows.length} من ${typeFilteredBudgets.length})</span>
+              <span class="text-[10px] font-bold">تعديل التحديد</span>
+            </summary>
+            <div class="mt-2.5 space-y-2">
+              <div class="flex gap-2">
+                <button type="button" id="btnAnaSelAll" class="flex-1 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold">تحديد الكل</button>
+                <button type="button" id="btnAnaSelNone" class="flex-1 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold">إلغاء التحديد</button>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto pt-1">
+                ${typeFilteredBudgets.map(b => `
+                  <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 px-2 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 cursor-pointer">
+                    <input type="checkbox" class="ana-bud-chk accent-indigo-600" value="${escapeHtml(b.id)}" ${selSet.has(b.id) ? 'checked' : ''} />
+                    <span class="truncate">${escapeHtml(b.name)}</span>
+                  </label>
+                `).join('')}
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <!-- Summary KPI Cards for Selected Sections -->
+        <section class="grid grid-cols-2 gap-2">
+          <div class="bg-gradient-to-br from-indigo-600 to-indigo-800 text-white rounded-2xl p-3 shadow-sm">
+            <div class="text-[10px] text-indigo-100">إجمالي المخصص للأقسام المختارة</div>
+            <div class="text-lg font-black mt-0.5">${fmt(selPlannedSum)} <span class="text-xs font-semibold">ج</span></div>
+            <div class="text-[10px] text-indigo-200 mt-0.5">نسبة الاستهلاك: <strong>${selPct}%</strong></div>
+          </div>
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200 dark:border-slate-700 shadow-sm">
+            <div class="text-[10px] text-slate-500">المصروف الفعلي / المتبقي</div>
+            <div class="text-lg font-black text-amber-600 dark:text-amber-400 mt-0.5">${fmt(selSpentSum)} <span class="text-xs font-semibold">ج</span></div>
+            <div class="text-[10px] font-bold mt-0.5 ${selRemSum >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${selRemSum >= 0 ? ('متبقي: ' + fmt(selRemSum)) : ('تجاوز: ' + fmt(Math.abs(selRemSum)))} ج</div>
+          </div>
+        </section>
+
+        <!-- Section Comparison Chart -->
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">مقارنة الأقسام (المخصص vs الفعلي)</h3>
+            <span class="text-[10px] text-slate-400 font-bold">أعلى 8 أقسام</span>
+          </div>
+          <div class="relative h-60">
+            <canvas id="anaComparisonChart"></canvas>
+          </div>
+        </section>
+
+        <!-- Detailed Per-Section Breakdown Cards -->
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">تفاصيل ونسب كل قسم (${rows.length})</h3>
+            ${directSalarySpent > 0 ? `<span class="text-[10px] font-bold bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full">من الراتب: ${fmt(directSalarySpent)} ج</span>` : ''}
+          </div>
+          ${rows.length === 0 ? `<div class="text-center py-6 text-xs text-slate-400">اختر قسماً واحداً على الأقل من الفلتر فوق</div>` : rows.map(r => {
+            const cat = getCatById(r.catId);
+            const barClr = r.spent > r.planned && r.planned > 0 ? 'bg-rose-500' : r.pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500';
+            const badgeClr = r.spent > r.planned && r.planned > 0 ? 'bg-rose-100 text-rose-700' : r.pct >= 80 ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700';
+            return `
+              <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-900/50 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-base">${cat.icon}</span>
+                    <div class="min-w-0">
+                      <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(r.name)}</div>
+                      <div class="text-[10px] text-slate-400">${r.count} حركة • يمثل ${r.shareOfTotal}% من صرف الشهر</div>
+                    </div>
+                  </div>
+                  <span class="shrink-0 text-xs font-black px-2 py-0.5 rounded-full ${badgeClr}">${r.pct}%</span>
+                </div>
+                <div class="h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                  <div class="h-full ${barClr} rounded-full" style="width:${Math.min(100, r.pct)}%"></div>
+                </div>
+                <div class="grid grid-cols-3 gap-1 text-center text-[10px] font-bold pt-0.5">
+                  <div class="bg-white dark:bg-slate-800 rounded-lg py-1 px-1.5 border border-slate-100 dark:border-slate-700">
+                    <div class="text-slate-400">المخصص</div>
+                    <div class="text-slate-800 dark:text-slate-100">${fmt(r.planned)} ج</div>
+                  </div>
+                  <div class="bg-white dark:bg-slate-800 rounded-lg py-1 px-1.5 border border-slate-100 dark:border-slate-700">
+                    <div class="text-slate-400">المصروف</div>
+                    <div class="text-amber-600 dark:text-amber-400">${fmt(r.spent)} ج</div>
+                  </div>
+                  <div class="bg-white dark:bg-slate-800 rounded-lg py-1 px-1.5 border border-slate-100 dark:border-slate-700">
+                    <div class="text-slate-400">${r.remaining >= 0 ? 'المتبقي' : 'التجاوز'}</div>
+                    <div class="${r.remaining >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmt(Math.abs(r.remaining))} ج</div>
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </section>
+
+        <!-- Daily Spending Timeline (اليوم الأول، اليوم الثاني، اليوم الثالث...) -->
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">مصروفات الشهر يوم بيوم</h3>
+              <div class="text-[10px] text-slate-400">متوسط يوم الصرف: <strong>${fmt(avgDaily)} ج</strong> ${maxDay ? `• أعلى يوم: اليوم ${maxDay.day} (${fmt(maxDay.total)} ج)` : ''}</div>
+            </div>
+          </div>
+
+          <div class="relative h-48">
+            <canvas id="anaDailyChart"></canvas>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
+            <input id="anaShowEmptyDays" type="checkbox" class="accent-indigo-600 w-4 h-4" ${analyticsState.showEmptyDays ? 'checked' : ''} />
+            <span>إظهار كل أيام الشهر (حتى الأيام التي بها 0 جنيه)</span>
+          </label>
+
+          <div class="divide-y divide-slate-100 dark:divide-slate-700 max-h-80 overflow-y-auto">
+            ${shownDays.length === 0 ? `<div class="text-center py-5 text-xs text-slate-400">لا توجد مصروفات مسجلة في هذا الشهر بعد</div>` : shownDays.map(d => `
+              <div class="py-2 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100">اليوم ${d.day} <span class="text-[10px] font-normal text-slate-400">(${d.dateStr})</span></div>
+                  <div class="flex items-center gap-2 text-[10px] mt-0.5">
+                    <span class="text-slate-500">${d.count} حركة</span>
+                    ${d.mTotal > 0 ? `<span class="text-sky-600 font-bold">${escapeHtml(state.users.mahmoud.name)}: ${fmt(d.mTotal)}</span>` : ''}
+                    ${d.nTotal > 0 ? `<span class="text-pink-600 font-bold">${escapeHtml(state.users.nora.name)}: ${fmt(d.nTotal)}</span>` : ''}
+                  </div>
+                </div>
+                <div class="text-sm font-black shrink-0 ${d.total > 0 ? 'text-brand-700 dark:text-teal-400' : 'text-slate-300'}">${fmt(d.total)} ج</div>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      `;
+
+      document.getElementById('btnAnaBack').addEventListener('click', () => { activeTab = 'budget'; renderAll(); });
+      document.getElementById('anaMonthDrop').addEventListener('change', ev => { analyticsState.monthKey = ev.target.value; analyticsState.selectedBudgetIds = null; renderAll(); });
+      document.getElementById('anaSortDrop').addEventListener('change', ev => { analyticsState.sortBy = ev.target.value; renderAll(); });
+      document.getElementById('anaUserDrop').addEventListener('change', ev => { analyticsState.user = ev.target.value; renderAll(); });
+      document.getElementById('anaTypeDrop').addEventListener('change', ev => { analyticsState.type = ev.target.value; renderAll(); });
+      document.getElementById('anaShowEmptyDays').addEventListener('change', ev => { analyticsState.showEmptyDays = ev.target.checked; renderAll(); });
+
+      document.getElementById('btnAnaSelAll').addEventListener('click', () => { analyticsState.selectedBudgetIds = allBudgets.map(b => b.id); renderAll(); });
+      document.getElementById('btnAnaSelNone').addEventListener('click', () => { analyticsState.selectedBudgetIds = []; renderAll(); });
+      container.querySelectorAll('.ana-bud-chk').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const set = new Set(analyticsState.selectedBudgetIds || []);
+          if (chk.checked) set.add(chk.value); else set.delete(chk.value);
+          analyticsState.selectedBudgetIds = Array.from(set);
+          renderAll();
+        });
+      });
+
+      const textColor = state.darkMode ? '#cbd5e1' : '#334155';
+      const gridColor = state.darkMode ? '#334155' : '#f1f5f9';
+
+      // Comparison Chart
+      const compCtx = document.getElementById('anaComparisonChart');
+      if (compCtx && window.Chart) {
+        const top8 = rows.slice(0, 8);
+        chartInstances.anaComp = new Chart(compCtx, {
+          type: 'bar',
+          data: {
+            labels: top8.map(r => r.name.length > 12 ? r.name.slice(0, 12) + '…' : r.name),
+            datasets: [
+              { label: 'المخصص', data: top8.map(r => r.planned), backgroundColor: '#94a3b8', borderRadius: 6 },
+              { label: 'المصروف', data: top8.map(r => r.spent), backgroundColor: '#4f46e5', borderRadius: 6 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { position: 'bottom', rtl: true, labels: { color: textColor, font: { family: 'Cairo', size: 11 }, boxWidth: 10 } } },
+            scales: {
+              x: { ticks: { color: textColor, font: { family: 'Cairo', size: 10 } }, grid: { display: false } },
+              y: { ticks: { color: textColor, font: { family: 'Cairo', size: 10 } }, grid: { color: gridColor } }
+            }
+          }
+        });
+      }
+
+      // Daily Chart
+      const dayCtx = document.getElementById('anaDailyChart');
+      if (dayCtx && window.Chart) {
+        chartInstances.anaDaily = new Chart(dayCtx, {
+          type: 'bar',
+          data: {
+            labels: dailyList.map(d => String(d.day)),
+            datasets: [{ label: 'صرف اليوم (ج)', data: dailyList.map(d => d.total), backgroundColor: '#0d9488', borderRadius: 4 }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              x: { ticks: { color: textColor, font: { family: 'Cairo', size: 9 } }, grid: { display: false } },
+              y: { ticks: { color: textColor, font: { family: 'Cairo', size: 10 } }, grid: { color: gridColor } }
+            }
+          }
+        });
+      }
+    }
+
+    // =========================================================================
+    // 9D. STANDARD CALCULATOR + SMART SALARY ADVISOR PAGE (الحاسبة الذكية)
+    // =========================================================================
+    function safeEvalCalc(rawExpr) {
+      const cleaned = String(rawExpr || '').replace(/×/g, '*').replace(/÷/g, '/').replace(/[^0-9+\-*/.%() ]/g, '').trim();
+      if (!cleaned) return '0';
+      try {
+        // Convert trailing percentage like "200*10%" -> "200*(10/100)"
+        const normalized = cleaned.replace(/(\d+(\.\d+)?)%/g, '($1/100)');
+        // Safe recursive descent / Function on strictly digits & operators only
+        if (!/^[0-9+\-*/.() ]+$/.test(normalized)) return 'خطأ';
+        const val = Function('"use strict"; return (' + normalized + ')')();
+        if (typeof val !== 'number' || !isFinite(val)) return 'خطأ';
+        return String(Math.round(val * 10000) / 10000);
+      } catch (e) {
+        return 'خطأ';
+      }
+    }
+
+    function renderCalculatorTab(container) {
+      const month = getCurrentMonth();
+      const mSum = calcMonthSummary(month);
+      const debtSum = calcDebtTotals();
+      const monthlyDebtInst = (state.debt.items || []).reduce((s, d) => {
+        const rem = Math.max(0, (Number(d.total) || 0) - (Number(d.paid) || 0));
+        return s + (rem > 0 ? Math.min(rem, Number(d.monthlyInstallment) || 0) : 0);
+      }, 0);
+
+      if (calcState.salary === '') calcState.salary = String(mSum.totalIncome || 16500);
+      const salary = Math.max(0, Number(calcState.salary) || 0);
+
+      // Determine split percentages
+      let pEss = 65, pVar = 25, pSav = 10;
+      if (calcState.preset === 'standard_503020') { pEss = 50; pVar = 30; pSav = 20; }
+      else if (calcState.preset === 'aggressive_save') { pEss = 55; pVar = 15; pSav = 30; }
+      else if (calcState.preset === 'custom') {
+        pEss = Number(calcState.customEss) || 0;
+        pVar = Number(calcState.customVar) || 0;
+        pSav = Math.max(0, 100 - pEss - pVar);
+      }
+
+      const fixedDed = calcState.deductFixed ? mSum.fixedPlanned : 0;
+      const debtDed = calcState.deductDebt ? monthlyDebtInst : 0;
+      const emergDed = calcState.emergency5 ? Math.round(salary * 0.05) : 0;
+      const netAfterCommitments = salary - fixedDed - debtDed - emergDed;
+
+      const amtEss = Math.round((salary * pEss) / 100);
+      const amtVar = Math.round((salary * pVar) / 100);
+      const amtSav = Math.max(0, salary - amtEss - amtVar);
+
+      const safeDaily = netAfterCommitments > 0 ? Math.floor(netAfterCommitments / 30) : 0;
+      const safeWeekly = netAfterCommitments > 0 ? Math.floor(netAfterCommitments / 4.3) : 0;
+
+      // Financial Health Assessment
+      const commitRatio = salary > 0 ? Math.round(((fixedDed + debtDed) / salary) * 100) : 0;
+      let healthLabel = 'ممتاز ومستقر 💚', healthBg = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+      if (netAfterCommitments < 0) { healthLabel = 'عجز — الالتزامات أكبر من الدخل 🔴'; healthBg = 'bg-rose-50 text-rose-800 border-rose-200'; }
+      else if (commitRatio > 65) { healthLabel = 'مضغوط — راجع المصاريف المتغيرة 🟡'; healthBg = 'bg-amber-50 text-amber-800 border-amber-200'; }
+
+      // "Can I buy this?" simulator
+      const goalPrice = Number(calcState.goalPrice) || 0;
+      let goalAdvice = '';
+      if (goalPrice > 0) {
+        if (netAfterCommitments <= 0) {
+          goalAdvice = '⚠️ صافي المتاح حالياً لا يكفي للشراء المباشر — يُفضل تأجيله أو تقليل التزامات أولاً.';
+        } else if (goalPrice <= amtSav) {
+          goalAdvice = `✅ تقدر تشتريه هذا الشهر بأمان من مخصص الادخار (${fmt(amtSav)} ج) بدون ضغط على البيت.`;
+        } else {
+          const monthsNeeded = Math.ceil(goalPrice / Math.max(1, amtSav || Math.round(netAfterCommitments * 0.25)));
+          const daysWorth = safeDaily > 0 ? Math.ceil(goalPrice / safeDaily) : 0;
+          goalAdvice = `💡 يساوي مصروف ${daysWorth} يوم تقريباً — الأفضل تقسيطه أو التحويش له على ${monthsNeeded} شهور (${fmt(Math.ceil(goalPrice / monthsNeeded))} ج/شهر).`;
+        }
+      }
+
+      const calcKeys = ['C', '⌫', '%', '÷', '7', '8', '9', '×', '4', '5', '6', '-', '1', '2', '3', '+', '0', '.', '='];
+
+      container.innerHTML = `
+        <!-- Header -->
+        <section class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-1.5">🧮 الحاسبة الذكية للمرتب</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">آلة حاسبة سريعة + مستشار ذكي لتقسيم مرتبك</p>
+          </div>
+          <button type="button" id="btnCalcBack" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200">رجوع</button>
+        </section>
+
+        <!-- TOP HALF: STANDARD TACTILE CALCULATOR -->
+        <section class="bg-slate-900 text-white rounded-2xl p-3.5 shadow-lg space-y-2.5">
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span>آلة حاسبة سريعة</span>
+            <div class="flex gap-1.5">
+              <button type="button" id="btnCalcCopy" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-teal-300 font-bold">نسخ</button>
+              <button type="button" id="btnCalcUseAsSalary" class="px-2 py-0.5 rounded bg-teal-600 hover:bg-teal-500 text-white font-bold">استخدام كمرتب ↓</button>
+            </div>
+          </div>
+          <div class="bg-slate-950/80 rounded-xl p-3 text-left border border-white/10" dir="ltr">
+            <div id="calcExprDisplay" class="text-xs text-slate-400 min-h-[18px] truncate">${escapeHtml(calcState.expr || '0')}</div>
+            <div id="calcResDisplay" class="text-2xl font-black text-teal-300 tracking-tight truncate">${escapeHtml(calcState.result)}</div>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5" dir="ltr">
+            ${calcKeys.map(k => {
+              const isEq = k === '=';
+              const isOp = ['÷', '×', '-', '+', '%'].includes(k);
+              const isCtl = ['C', '⌫'].includes(k);
+              const cls = isEq ? 'col-span-2 bg-teal-500 hover:bg-teal-400 text-slate-950 font-black' :
+                isOp ? 'bg-indigo-600/80 hover:bg-indigo-500 text-white font-black' :
+                isCtl ? 'bg-rose-600/80 hover:bg-rose-500 text-white font-bold' :
+                'bg-white/10 hover:bg-white/20 text-white font-extrabold';
+              return `<button type="button" data-ckey="${k}" class="ckey-btn h-11 rounded-xl text-base transition active:scale-95 ${cls}">${k}</button>`;
+            }).join('')}
+          </div>
+        </section>
+
+        <!-- BOTTOM HALF: SMART SALARY ADVISOR & SIMULATOR -->
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-black text-slate-800 dark:text-slate-100">💡 حاسبة المرتب الذكية</h3>
+            <button type="button" id="btnPullMonthSalary" class="text-[11px] font-bold text-brand-700 dark:text-teal-400 bg-brand-50 dark:bg-brand-900/40 px-2.5 py-1 rounded-lg">سحب دخل ${escapeHtml(month.label)}</button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">المرتب / إجمالي الدخل (ج)</label>
+              <input id="smartSalaryInput" type="number" inputmode="decimal" value="${escapeHtml(calcState.salary)}" class="w-full px-3 py-2 text-base font-black text-brand-800 dark:text-teal-300 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-300 mb-1">نظام التقسيم الذكي</label>
+              <select id="smartPresetDrop" class="w-full px-2.5 py-2.5 text-xs font-bold bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl">
+                <option value="egypt_family" ${calcState.preset === 'egypt_family' ? 'selected' : ''}>الأسرة المصرية (65/25/10)</option>
+                <option value="standard_503020" ${calcState.preset === 'standard_503020' ? 'selected' : ''}>القاعدة العالمية (50/30/20)</option>
+                <option value="aggressive_save" ${calcState.preset === 'aggressive_save' ? 'selected' : ''}>توفير وسداد ديون (55/15/30)</option>
+                <option value="custom" ${calcState.preset === 'custom' ? 'selected' : ''}>🎛️ تقسيم مخصص (نسب يدوية)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Custom Sliders (only when custom preset selected) -->
+          ${calcState.preset === 'custom' ? `
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+              <div>
+                <div class="flex justify-between font-bold"><span>أساسيات والتزامات</span><span>${pEss}%</span></div>
+                <input id="slEss" type="range" min="10" max="90" value="${pEss}" class="w-full accent-brand-700" />
+              </div>
+              <div>
+                <div class="flex justify-between font-bold"><span>متغيرة ومصروف بيت</span><span>${pVar}%</span></div>
+                <input id="slVar" type="range" min="0" max="${Math.max(0, 100 - pEss)}" value="${Math.min(pVar, 100 - pEss)}" class="w-full accent-amber-600" />
+              </div>
+              <div class="flex justify-between font-extrabold text-emerald-700 dark:text-emerald-400"><span>ادخار وطوارئ وديون (تلقائي)</span><span>${pSav}%</span></div>
+            </div>
+          ` : ''}
+
+          <!-- Interactive What-If Checkboxes -->
+          <div class="space-y-1.5 bg-slate-50 dark:bg-slate-900/60 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="flex items-center gap-2"><input id="chkDedFixed" type="checkbox" class="accent-brand-700 w-4 h-4" ${calcState.deductFixed ? 'checked' : ''} /><span>خصم المصروفات الثابتة الفعلية</span></span>
+              <span class="text-slate-500">${fmt(mSum.fixedPlanned)} ج</span>
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="flex items-center gap-2"><input id="chkDedDebt" type="checkbox" class="accent-brand-700 w-4 h-4" ${calcState.deductDebt ? 'checked' : ''} /><span>خصم أقساط الديون الشهرية</span></span>
+              <span class="text-rose-600">${fmt(monthlyDebtInst)} ج</span>
+            </label>
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="flex items-center gap-2"><input id="chkEmerg5" type="checkbox" class="accent-brand-700 w-4 h-4" ${calcState.emergency5 ? 'checked' : ''} /><span>تجميد 5% لصندوق الطوارئ</span></span>
+              <span class="text-emerald-600">${fmt(Math.round(salary * 0.05))} ج</span>
+            </label>
+          </div>
+
+          <!-- Financial Health Badge -->
+          <div class="p-2.5 rounded-xl border text-xs font-extrabold text-center ${healthBg}">${healthLabel}</div>
+
+          <!-- Smart Output Cards -->
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900">
+              <div class="text-[10px] font-bold text-indigo-700 dark:text-indigo-300">أساسيات (${pEss}%)</div>
+              <div class="text-sm font-black text-indigo-900 dark:text-white mt-0.5">${fmt(amtEss)} ج</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-100 dark:border-amber-900">
+              <div class="text-[10px] font-bold text-amber-700 dark:text-amber-300">متغيرة (${pVar}%)</div>
+              <div class="text-sm font-black text-amber-900 dark:text-white mt-0.5">${fmt(amtVar)} ج</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-100 dark:border-emerald-900">
+              <div class="text-[10px] font-bold text-emerald-700 dark:text-emerald-300">ادخار (${pSav}%)</div>
+              <div class="text-sm font-black text-emerald-900 dark:text-white mt-0.5">${fmt(amtSav)} ج</div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-brand-50 dark:bg-brand-950/40 border border-brand-200 dark:border-brand-800 space-y-1">
+            <div class="flex justify-between text-xs font-extrabold">
+              <span class="text-slate-700 dark:text-slate-200">الصافي المتاح بعد الخصومات المختارة:</span>
+              <span class="${netAfterCommitments >= 0 ? 'text-brand-800 dark:text-teal-300' : 'text-rose-600'}">${fmt(netAfterCommitments)} ج</span>
+            </div>
+            <div class="flex justify-between text-[11px] font-bold text-slate-600 dark:text-slate-300">
+              <span>حد الصرف اليومي: <strong class="text-emerald-700 dark:text-emerald-400">${fmt(safeDaily)} ج/يوم</strong></span>
+              <span>الأسبوعي: <strong class="text-amber-700 dark:text-amber-400">${fmt(safeWeekly)} ج/أسبوع</strong></span>
+            </div>
+          </div>
+
+          <!-- "Can I Afford This?" Purchase Advisor -->
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-700 space-y-2">
+            <label class="block text-xs font-extrabold text-slate-700 dark:text-slate-200">🛍️ مستشار الشراء: هل أقدر أشتري حاجة بسعر معين؟</label>
+            <input id="goalPriceInput" type="number" inputmode="decimal" value="${escapeHtml(calcState.goalPrice)}" placeholder="اكتب سعر الحاجة اللي ناوي تشتريها (مثال: 2500)" class="w-full px-3 py-2 text-xs font-bold bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
+            ${goalAdvice ? `<div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200 leading-relaxed">${goalAdvice}</div>` : ''}
+          </div>
+        </section>
+      `;
+
+      document.getElementById('btnCalcBack').addEventListener('click', () => { activeTab = 'dashboard'; renderAll(); });
+
+      // Standard Calculator Events
+      container.querySelectorAll('.ckey-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.ckey;
+          if (k === 'C') { calcState.expr = ''; calcState.result = '0'; }
+          else if (k === '⌫') { calcState.expr = calcState.expr.slice(0, -1); calcState.result = calcState.expr ? safeEvalCalc(calcState.expr) : '0'; }
+          else if (k === '=') { const r = safeEvalCalc(calcState.expr); calcState.result = r; if (r !== 'خطأ') calcState.expr = r; }
+          else { calcState.expr += k; const preview = safeEvalCalc(calcState.expr); if (preview !== 'خطأ') calcState.result = preview; }
+          document.getElementById('calcExprDisplay').textContent = calcState.expr || '0';
+          document.getElementById('calcResDisplay').textContent = calcState.result;
+        });
+      });
+      document.getElementById('btnCalcCopy').addEventListener('click', () => { copyTextSafe(calcState.result); showToast('تم نسخ الناتج: ' + calcState.result); });
+      document.getElementById('btnCalcUseAsSalary').addEventListener('click', () => {
+        const n = Number(calcState.result);
+        if (n > 0) { calcState.salary = String(n); renderAll(); showToast('تم نقل الناتج إلى حاسبة المرتب'); }
+      });
+
+      // Smart Salary Advisor Events
+      document.getElementById('btnPullMonthSalary').addEventListener('click', () => { calcState.salary = String(mSum.totalIncome || 0); renderAll(); });
+      document.getElementById('smartSalaryInput').addEventListener('input', ev => {
+        calcState.salary = ev.target.value;
+        renderAll();
+        const el = document.getElementById('smartSalaryInput');
+        if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+      });
+      document.getElementById('smartPresetDrop').addEventListener('change', ev => { calcState.preset = ev.target.value; renderAll(); });
+      document.getElementById('chkDedFixed').addEventListener('change', ev => { calcState.deductFixed = ev.target.checked; renderAll(); });
+      document.getElementById('chkDedDebt').addEventListener('change', ev => { calcState.deductDebt = ev.target.checked; renderAll(); });
+      document.getElementById('chkEmerg5').addEventListener('change', ev => { calcState.emergency5 = ev.target.checked; renderAll(); });
+
+      const slEss = document.getElementById('slEss');
+      const slVar = document.getElementById('slVar');
+      if (slEss) slEss.addEventListener('input', ev => { calcState.customEss = Number(ev.target.value); if (calcState.customEss + calcState.customVar > 100) calcState.customVar = 100 - calcState.customEss; renderAll(); });
+      if (slVar) slVar.addEventListener('input', ev => { calcState.customVar = Number(ev.target.value); renderAll(); });
+
+      const goalInp = document.getElementById('goalPriceInput');
+      goalInp.addEventListener('input', ev => {
+        calcState.goalPrice = ev.target.value;
+        renderAll();
+        const el = document.getElementById('goalPriceInput');
+        if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+      });
     }
 
     // =========================================================================
@@ -2636,7 +3344,7 @@
       document.getElementById('btnConfirmBuyShop').addEventListener('click', () => {
         const amt = Number(document.getElementById('buyShopAmount').value);
         if (!amt || amt <= 0) { showToast('أدخل المبلغ المدفوع', 'error'); return; }
-        const todayStr = new Date().toISOString().slice(0, 10);
+        const todayStr = getLocalTodayStr();
         const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
         const nowIso = new Date().toISOString();
         month.expenses.unshift({
@@ -2821,7 +3529,7 @@
             d.updatedAt = new Date().toISOString();
             if (document.getElementById('subPayLogExp').checked) {
               const month = getCurrentMonth();
-              const todayStr = new Date().toISOString().slice(0, 10);
+              const todayStr = getLocalTodayStr();
               const bud = month.budgets.find(b => b.name === `سداد: ${d.name}`);
               const nowIso = new Date().toISOString();
               month.expenses.unshift({
@@ -2853,18 +3561,26 @@
       });
     }
 
-    // --- ADD / EDIT EXPENSE MODAL (With "أخرى" box + Direct Salary option) ---
+    // --- ADD / EDIT EXPENSE MODAL (Dynamic Multi-Select + Dropdowns + Suggestions + Auto Today's Date) ---
     function openExpenseModal(existingExp = null, preBudgetId = '', preCatId = '') {
       const month = getCurrentMonth();
       const usr = getActiveUser();
-      const todayStr = new Date().toISOString().slice(0, 10);
-      const defaultDate = existingExp ? existingExp.date : (month.key === todayStr.slice(0, 7) ? todayStr : (month.key + '-01'));
+      const todayStr = getLocalTodayStr();
+      // ALWAYS default to today's local date on new expenses
+      const defaultDate = existingExp ? existingExp.date : todayStr;
       const flatCatalog = getAllCatalogItemsFlat();
 
-      let selectedCatId = existingExp ? existingExp.catId : (preCatId || 'poultry_meat');
-      let selectedSubName = existingExp ? existingExp.subName : getCatById(selectedCatId).subcategories[0].name;
-      let selectedItemName = existingExp ? existingExp.itemName : '';
-      let isCustomOther = existingExp ? (selectedCatId === 'other' || !flatCatalog.some(f => f.itemName === existingExp.itemName)) : false;
+      let selectedCatId = existingExp ? existingExp.catId : (preCatId || 'sandwiches_food');
+      let selectedSubName = existingExp ? (existingExp.subName || getCatById(selectedCatId).subcategories[0].name) : getCatById(selectedCatId).subcategories[0].name;
+      let selectedItems = [];
+      if (existingExp) {
+        if (Array.isArray(existingExp.items) && existingExp.items.length > 0) {
+          selectedItems = [...existingExp.items];
+        } else if (existingExp.itemName) {
+          selectedItems = existingExp.itemName.split(' + ').map(t => t.trim()).filter(Boolean);
+        }
+      }
+      let isCustomOther = existingExp ? (selectedCatId === 'other') : false;
 
       function findBudgetIdForCat(cid) {
         if (preBudgetId) return preBudgetId;
@@ -2886,55 +3602,69 @@
 
         ${!existingExp ? `
           <div class="mb-2.5">
-            <div class="text-[10px] font-bold text-slate-400 mb-1">اختصارات سريعة متكررة:</div>
+            <div class="text-[10px] font-bold text-slate-400 mb-1">اختصارات سريعة (اضغط لإضافة أكثر من صنف):</div>
             <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
               ${QUICK_FAVORITES.map((f, i) => `<button type="button" data-qfav="${i}" class="qfav-btn shrink-0 px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-700 hover:bg-brand-100 text-[11px] font-bold text-slate-700 dark:text-slate-200">${f.label}</button>`).join('')}
             </div>
           </div>
         ` : ''}
 
-        <!-- Instant Smart Search -->
+        <!-- 1. Instant Smart Search & Suggestions (Adds to Multi-Select) -->
         <div class="relative mb-3">
           <i data-lucide="search" class="w-4 h-4 text-brand-600 absolute right-3 top-3"></i>
-          <input id="smartItemSearch" type="text" placeholder="ابحث في 400+ صنف: بانيه، توكتوك، فول، مولفيكس..." class="w-full pr-9 pl-3 py-2.5 text-xs bg-brand-50/70 dark:bg-slate-900 border border-brand-200 dark:border-slate-700 rounded-xl font-bold focus:outline-none focus:border-brand-600" />
+          <input id="smartItemSearch" type="text" placeholder="ابحث واقتراحات فورية: فول، طعمية، خس، طماطم، توكتوك..." class="w-full pr-9 pl-3 py-2.5 text-xs bg-brand-50/70 dark:bg-slate-900 border border-brand-200 dark:border-slate-700 rounded-xl font-bold focus:outline-none focus:border-brand-600" />
           <div id="smartSearchResults" class="hidden absolute left-0 right-0 top-11 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-20 max-h-52 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700"></div>
         </div>
 
-        <!-- Amount Input + Quick Chips -->
+        <!-- 2. Amount Input + Quick Chips -->
         <div class="mb-3">
-          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">المبلغ المدفوع (جنيه)</label>
+          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">إجمالي المبلغ المدفوع (جنيه)</label>
           <input id="expAmountInput" type="number" inputmode="decimal" step="0.5" value="${existingExp ? existingExp.amount : ''}" placeholder="0" class="w-full px-3.5 py-2.5 text-xl font-extrabold text-brand-800 dark:text-teal-300 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-brand-600" />
           <div class="flex gap-1.5 mt-1.5 overflow-x-auto no-scrollbar">
             ${[10, 20, 50, 100, 200, 500].map(v => `<button type="button" data-qamt="${v}" class="qamt-btn shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-brand-100 text-[11px] font-bold text-slate-700 dark:text-slate-200">+${v}</button>`).join('')}
           </div>
         </div>
 
-        <!-- Category / Subcategory / Item Pickers -->
-        <div class="mb-2.5">
-          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">1. اختر الفئة الرئيسية (${BASE_CATALOG.length} فئة)</label>
-          <div id="catPicker" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+        <!-- 3. Category & Subcategory Dropdown Lists (الأصل وفرعه) -->
+        <div class="grid grid-cols-2 gap-2 mb-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">1. القسم الرئيسي (الأصل)</label>
+            <select id="expCatDropdown" class="w-full px-2.5 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold"></select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">2. التصنيف الفرعي (الفرع)</label>
+            <select id="expSubDropdown" class="w-full px-2.5 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold"></select>
+          </div>
         </div>
+
+        <!-- 4. Multi-Select Items Picker -->
         <div class="mb-2.5">
-          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">2. التصنيف الفرعي</label>
-          <div id="subPicker" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
-        </div>
-        <div class="mb-3">
-          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">3. اختر الصنف (أو اضغط "أخرى" للكتابة اليدوية)</label>
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-[11px] font-bold text-slate-700 dark:text-slate-300">3. اختر صنف أو أكثر (اختيار متعدد ✓)</label>
+            <span class="text-[10px] text-slate-400">يمكنك التبديل بين الأقسام وإضافة المزيد</span>
+          </div>
           <div id="itemPicker" class="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto p-2 bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700"></div>
         </div>
 
-        <!-- Custom "أخرى" Manual Input -->
-        <div id="customItemWrap" class="${isCustomOther ? '' : 'hidden'} mb-3 space-y-1.5">
-          <label class="block text-xs font-bold text-amber-700 dark:text-amber-300">✏️ اكتب اسم المصروف / الصنف يدوياً</label>
-          <input id="customItemInput" type="text" value="${escapeHtml(selectedItemName)}" placeholder="مثال: تصليح كوتشي عمر، شحن كارت..." class="w-full px-3 py-2 text-xs bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-xl font-bold focus:outline-none focus:border-amber-600" />
+        <!-- Custom "أخرى" Manual Input (Adds to Multi-Select Tray) -->
+        <div id="customItemWrap" class="${isCustomOther ? '' : 'hidden'} mb-2.5">
+          <label class="block text-[11px] font-bold text-amber-700 dark:text-amber-300 mb-1">✏️ اكتب صنف مخصص واضغط إضافة</label>
+          <div class="flex gap-1.5">
+            <input id="customItemInput" type="text" placeholder="مثال: تصليح كوتشي عمر، شحن كارت..." class="flex-1 px-3 py-2 text-xs bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-xl font-bold focus:outline-none focus:border-amber-600" />
+            <button type="button" id="btnAddCustomExpItem" class="px-3.5 py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold shrink-0">+ إضافة</button>
+          </div>
         </div>
 
-        <div class="mb-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between text-xs">
-          <span class="text-slate-500 dark:text-slate-400 font-semibold">الصنف المختار:</span>
-          <span id="chosenItemBadge" class="font-extrabold text-brand-800 dark:text-teal-300">${escapeHtml(selectedItemName || 'اختر صنفاً أو اكتب يدوياً')}</span>
+        <!-- Selected Items Tray (Shows all multi-selected chips) -->
+        <div class="mb-3 p-2.5 rounded-xl bg-brand-50/70 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="font-extrabold text-brand-800 dark:text-teal-300">الأصناف المختارة (<span id="selectedCountSpan">0</span>):</span>
+            <button type="button" id="btnClearSelectedItems" class="text-[10px] font-bold text-rose-600 hidden">مسح الكل</button>
+          </div>
+          <div id="selectedItemsTray" class="flex flex-wrap gap-1.5 text-xs"></div>
         </div>
 
-        <!-- Budget Envelope (Includes "مصروفات أخرى - خصم من الراتب مباشرة") + Date -->
+        <!-- 5. Budget Envelope + Auto Today Date -->
         <div class="grid grid-cols-2 gap-2 mb-3">
           <div>
             <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">يُخصم من بند الميزانية</label>
@@ -2944,7 +3674,7 @@
             </select>
           </div>
           <div>
-            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">التاريخ</label>
+            <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">التاريخ (تلقائي: اليوم)</label>
             <input id="expDateInput" type="date" value="${escapeHtml(defaultDate)}" class="w-full px-2.5 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold" />
           </div>
         </div>
@@ -2960,87 +3690,138 @@
       `);
 
       document.getElementById('closeExpModal').addEventListener('click', closeModal);
+
       document.querySelectorAll('.qamt-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const inp = document.getElementById('expAmountInput');
           inp.value = (Number(inp.value) || 0) + Number(btn.dataset.qamt);
         });
       });
+
+      function addSelectedItem(name) {
+        const clean = (name || '').trim();
+        if (!clean) return;
+        if (!selectedItems.includes(clean)) selectedItems.push(clean);
+      }
+
+      function toggleSelectedItem(name) {
+        const idx = selectedItems.indexOf(name);
+        if (idx >= 0) selectedItems.splice(idx, 1);
+        else selectedItems.push(name);
+      }
+
+      function renderSelectedTray() {
+        document.getElementById('selectedCountSpan').textContent = selectedItems.length;
+        const clearBtn = document.getElementById('btnClearSelectedItems');
+        clearBtn.classList.toggle('hidden', selectedItems.length === 0);
+        const tray = document.getElementById('selectedItemsTray');
+        if (selectedItems.length === 0) {
+          tray.innerHTML = `<span class="text-[11px] text-slate-400">اضغط على أي أصناف فوق لإضافتها هنا...</span>`;
+          return;
+        }
+        tray.innerHTML = selectedItems.map((it, idx) => `
+          <button type="button" data-rm-sel="${idx}" class="rm-sel-chip px-2.5 py-1 rounded-full bg-white dark:bg-slate-800 border border-brand-300 dark:border-brand-700 text-[11px] font-extrabold text-brand-800 dark:text-teal-200 flex items-center gap-1 shadow-sm">
+            <span>${escapeHtml(it)}</span><span class="text-rose-500 font-black">×</span>
+          </button>
+        `).join('');
+        tray.querySelectorAll('.rm-sel-chip').forEach(b => {
+          b.addEventListener('click', () => {
+            selectedItems.splice(Number(b.dataset.rmSel), 1);
+            renderPickers();
+          });
+        });
+      }
+
+      document.getElementById('btnClearSelectedItems').addEventListener('click', () => {
+        selectedItems = [];
+        renderPickers();
+      });
+
       document.querySelectorAll('.qfav-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const fav = QUICK_FAVORITES[Number(btn.dataset.qfav)];
-          selectedCatId = fav.catId; selectedSubName = fav.subName; selectedItemName = fav.itemName; isCustomOther = false;
+          selectedCatId = fav.catId;
+          selectedSubName = fav.subName;
+          addSelectedItem(fav.itemName);
           document.getElementById('expBudgetSelect').value = findBudgetIdForCat(fav.catId);
           renderPickers();
           document.getElementById('expAmountInput').focus();
         });
       });
 
-      function updateChosenBadge() {
-        const badge = document.getElementById('chosenItemBadge');
-        const customVal = document.getElementById('customItemInput').value.trim();
-        badge.textContent = isCustomOther ? (customVal || 'أخرى (اكتب الاسم فوق)') : (selectedItemName || 'اختر صنفاً');
-      }
+      const catDrop = document.getElementById('expCatDropdown');
+      const subDrop = document.getElementById('expSubDropdown');
 
       function renderPickers() {
-        const catEl = document.getElementById('catPicker');
-        catEl.innerHTML = BASE_CATALOG.map(c => `
-          <button type="button" data-cid="${c.id}" class="cat-chip shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1 ${c.id === selectedCatId ? 'bg-brand-700 text-white border-brand-700' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700'}">
-            <span>${c.icon}</span><span>${escapeHtml(c.name)}</span>
-          </button>
-        `).join('');
+        catDrop.innerHTML = BASE_CATALOG.map(c => `<option value="${c.id}" ${c.id === selectedCatId ? 'selected' : ''}>${c.icon} ${escapeHtml(c.name)}</option>`).join('');
 
         const curCat = getCatById(selectedCatId);
-        if (!curCat.subcategories.some(s => s.name === selectedSubName)) selectedSubName = curCat.subcategories[0].name;
-        const subEl = document.getElementById('subPicker');
-        subEl.innerHTML = curCat.subcategories.map(s => `
-          <button type="button" data-sname="${escapeHtml(s.name)}" class="sub-chip shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold border ${s.name === selectedSubName ? 'bg-slate-800 dark:bg-teal-600 text-white border-slate-800' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 border-slate-200 dark:border-slate-600'}">
-            ${escapeHtml(s.name)}
-          </button>
-        `).join('');
+        if (selectedSubName !== '__ALL__' && !curCat.subcategories.some(s => s.name === selectedSubName)) {
+          selectedSubName = curCat.subcategories[0].name;
+        }
+        subDrop.innerHTML = `<option value="__ALL__" ${selectedSubName === '__ALL__' ? 'selected' : ''}>📋 كل أصناف القسم</option>` +
+          curCat.subcategories.map(s => `<option value="${escapeHtml(s.name)}" ${s.name === selectedSubName ? 'selected' : ''}>${escapeHtml(s.name)}</option>`).join('');
 
-        const curSub = curCat.subcategories.find(s => s.name === selectedSubName) || curCat.subcategories[0];
+        const visibleItems = selectedSubName === '__ALL__'
+          ? Array.from(new Set(curCat.subcategories.flatMap(sub => sub.items.filter(i => i !== 'أخرى')))).concat(['أخرى'])
+          : (curCat.subcategories.find(s => s.name === selectedSubName) || curCat.subcategories[0]).items;
+
         const itemEl = document.getElementById('itemPicker');
-        itemEl.innerHTML = curSub.items.map(it => {
+        itemEl.innerHTML = visibleItems.map(it => {
           const isOtherBtn = it === 'أخرى';
-          const active = isOtherBtn ? isCustomOther : (!isCustomOther && selectedItemName === it);
+          const isPicked = !isOtherBtn && selectedItems.includes(it);
           return `
-            <button type="button" data-iname="${escapeHtml(it)}" class="item-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border transition ${active ? (isOtherBtn ? 'bg-amber-600 text-white border-amber-600' : 'bg-brand-600 text-white border-brand-600') : (isOtherBtn ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700')}">
-              ${isOtherBtn ? '✏️ أخرى (كتابة يدوية)' : escapeHtml(it)}
+            <button type="button" data-iname="${escapeHtml(it)}" class="item-chip px-2.5 py-1.5 rounded-lg text-xs font-bold border transition ${isOtherBtn ? (isCustomOther ? 'bg-amber-600 text-white border-amber-600' : 'bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700') : (isPicked ? 'bg-brand-600 text-white border-brand-600 shadow-sm' : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700')}">
+              ${isOtherBtn ? '✏️ أخرى (كتابة يدوية)' : ((isPicked ? '✓ ' : '+ ') + escapeHtml(it))}
             </button>
           `;
         }).join('');
 
         document.getElementById('customItemWrap').classList.toggle('hidden', !isCustomOther);
-        updateChosenBadge();
+        renderSelectedTray();
 
-        catEl.querySelectorAll('.cat-chip').forEach(b => {
-          b.addEventListener('click', () => {
-            selectedCatId = b.dataset.cid;
-            isCustomOther = (selectedCatId === 'other');
-            if (!isCustomOther) selectedItemName = '';
-            document.getElementById('expBudgetSelect').value = findBudgetIdForCat(selectedCatId);
-            renderPickers();
-            if (isCustomOther) document.getElementById('customItemInput').focus();
-          });
-        });
-        subEl.querySelectorAll('.sub-chip').forEach(b => {
-          b.addEventListener('click', () => { selectedSubName = b.dataset.sname; renderPickers(); });
-        });
         itemEl.querySelectorAll('.item-chip').forEach(b => {
           b.addEventListener('click', () => {
             const it = b.dataset.iname;
             if (it === 'أخرى') {
-              isCustomOther = true; renderPickers(); document.getElementById('customItemInput').focus();
+              isCustomOther = !isCustomOther;
+              renderPickers();
+              if (isCustomOther) document.getElementById('customItemInput').focus();
             } else {
-              isCustomOther = false; selectedItemName = it; renderPickers();
+              toggleSelectedItem(it);
+              renderPickers();
             }
           });
         });
       }
 
+      catDrop.addEventListener('change', () => {
+        selectedCatId = catDrop.value;
+        selectedSubName = getCatById(selectedCatId).subcategories[0].name;
+        isCustomOther = (selectedCatId === 'other');
+        document.getElementById('expBudgetSelect').value = findBudgetIdForCat(selectedCatId);
+        renderPickers();
+        if (isCustomOther) document.getElementById('customItemInput').focus();
+      });
+
+      subDrop.addEventListener('change', () => {
+        selectedSubName = subDrop.value;
+        renderPickers();
+      });
+
+      document.getElementById('btnAddCustomExpItem').addEventListener('click', () => {
+        const inp = document.getElementById('customItemInput');
+        const val = inp.value.trim();
+        if (!val) return;
+        addSelectedItem(val);
+        if (!state.customCatalog.some(c => c.itemName === val)) {
+          state.customCatalog.push({ catId: selectedCatId, subName: 'أصناف مضافة', itemName: val });
+        }
+        inp.value = '';
+        renderPickers();
+      });
+
       renderPickers();
-      document.getElementById('customItemInput').addEventListener('input', updateChosenBadge);
 
       const smartInput = document.getElementById('smartItemSearch');
       const smartRes = document.getElementById('smartSearchResults');
@@ -3048,60 +3829,70 @@
         const q = smartInput.value.trim().toLowerCase();
         if (!q) { smartRes.classList.add('hidden'); return; }
         const hits = flatCatalog.filter(f => f.itemName.toLowerCase().includes(q) || f.subName.toLowerCase().includes(q) || f.catName.toLowerCase().includes(q)).slice(0, 14);
-        let html = hits.map((h, i) => `
-          <button type="button" data-hit="${i}" class="smart-hit w-full text-right px-3 py-2 hover:bg-brand-50 dark:hover:bg-slate-700 flex items-center justify-between gap-2">
-            <div>
-              <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100">${h.catIcon} ${escapeHtml(h.itemName)}</div>
-              <div class="text-[10px] text-slate-500 dark:text-slate-400">${escapeHtml(h.catName)} ← ${escapeHtml(h.subName)}</div>
-            </div>
-            <span class="text-[10px] font-bold text-brand-700 dark:text-teal-300 bg-brand-50 dark:bg-brand-900/40 px-2 py-0.5 rounded-full">اختيار</span>
-          </button>
-        `).join('');
-        html += `<button type="button" id="smartUseCustom" class="w-full text-right px-3 py-2 bg-amber-50 dark:bg-amber-950/40 text-xs font-extrabold text-amber-800 dark:text-amber-300">✏️ إضافة "${escapeHtml(smartInput.value.trim())}" كصنف مخصص (أخرى)</button>`;
+        let html = hits.map((h, i) => {
+          const picked = selectedItems.includes(h.itemName);
+          return `
+            <button type="button" data-hit="${i}" class="smart-hit w-full text-right px-3 py-2 hover:bg-brand-50 dark:hover:bg-slate-700 flex items-center justify-between gap-2">
+              <div>
+                <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100">${h.catIcon} ${escapeHtml(h.itemName)}</div>
+                <div class="text-[10px] text-slate-500 dark:text-slate-400">${escapeHtml(h.catName)} ← ${escapeHtml(h.subName)}</div>
+              </div>
+              <span class="text-[10px] font-bold ${picked ? 'bg-emerald-600 text-white' : 'text-brand-700 dark:text-teal-300 bg-brand-50 dark:bg-brand-900/40'} px-2 py-0.5 rounded-full">${picked ? 'مضاف ✓' : '+ إضافة'}</span>
+            </button>
+          `;
+        }).join('');
+        html += `<button type="button" id="smartUseCustom" class="w-full text-right px-3 py-2 bg-amber-50 dark:bg-amber-950/40 text-xs font-extrabold text-amber-800 dark:text-amber-300">✏️ إضافة "${escapeHtml(smartInput.value.trim())}" كصنف مخصص</button>`;
         smartRes.innerHTML = html;
         smartRes.classList.remove('hidden');
 
         smartRes.querySelectorAll('.smart-hit').forEach(btn => {
           btn.addEventListener('click', () => {
             const h = hits[Number(btn.dataset.hit)];
-            selectedCatId = h.catId; selectedSubName = h.subName; selectedItemName = h.itemName; isCustomOther = false;
-            document.getElementById('expBudgetSelect').value = findBudgetIdForCat(h.catId);
+            selectedCatId = h.catId;
+            selectedSubName = h.subName;
+            addSelectedItem(h.itemName);
+            if (selectedItems.length === 1) document.getElementById('expBudgetSelect').value = findBudgetIdForCat(h.catId);
             smartInput.value = ''; smartRes.classList.add('hidden'); renderPickers();
-            document.getElementById('expAmountInput').focus();
           });
         });
         document.getElementById('smartUseCustom').addEventListener('click', () => {
-          selectedCatId = 'other'; selectedSubName = 'مصروف مخصص'; isCustomOther = true;
-          selectedItemName = smartInput.value.trim();
-          document.getElementById('customItemInput').value = selectedItemName;
+          const v = smartInput.value.trim();
+          addSelectedItem(v);
+          if (!state.customCatalog.some(c => c.itemName === v)) {
+            state.customCatalog.push({ catId: 'other', subName: 'أصناف مضافة', itemName: v });
+          }
           smartInput.value = ''; smartRes.classList.add('hidden'); renderPickers();
-          document.getElementById('expAmountInput').focus();
         });
       });
 
       document.getElementById('btnSubmitExpense').addEventListener('click', () => {
         const amt = Number(document.getElementById('expAmountInput').value);
         if (!amt || amt <= 0) { showToast('أدخل مبلغاً صحيحاً أكبر من صفر', 'error'); return; }
-        const finalName = isCustomOther ? document.getElementById('customItemInput').value.trim() : selectedItemName;
-        if (!finalName) { showToast('اختر صنفاً أو اكتب اسم المصروف في خانة أخرى', 'error'); return; }
+        const typedCustom = document.getElementById('customItemInput').value.trim();
+        if (typedCustom) addSelectedItem(typedCustom);
+        if (selectedItems.length === 0) { showToast('اختر صنفاً واحداً على الأقل أو اكتب في خانة أخرى', 'error'); return; }
 
+        const finalName = selectedItems.join(' + ');
         const budgetId = document.getElementById('expBudgetSelect').value;
-        const dateVal = document.getElementById('expDateInput').value || defaultDate;
+        const dateVal = document.getElementById('expDateInput').value || todayStr;
         const noteVal = document.getElementById('expNoteInput').value.trim();
         const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
         const nowIso = new Date().toISOString();
+        const savedSub = selectedSubName === '__ALL__' ? getCatById(selectedCatId).subcategories[0].name : selectedSubName;
 
         if (existingExp) {
-          existingExp.amount = amt; existingExp.catId = selectedCatId; existingExp.subName = selectedSubName;
-          existingExp.itemName = finalName; existingExp.budgetId = budgetId; existingExp.date = dateVal;
+          existingExp.amount = amt; existingExp.catId = selectedCatId; existingExp.subName = savedSub;
+          existingExp.itemName = finalName; existingExp.items = [...selectedItems];
+          existingExp.budgetId = budgetId; existingExp.date = dateVal;
           existingExp.note = noteVal; existingExp.updatedAt = nowIso;
           logActivity(`عدّل مصروف "${finalName}" إلى ${fmt(amt)} ج`);
           showToast('تم تعديل المصروف بنجاح');
         } else {
           month.expenses.unshift({
             id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            date: dateVal, time: nowTime, amount: amt, catId: selectedCatId, subName: selectedSubName,
-            itemName: finalName, budgetId, note: noteVal, userId: state.activeUserId, createdAt: nowIso, updatedAt: nowIso
+            date: dateVal, time: nowTime, amount: amt, catId: selectedCatId, subName: savedSub,
+            itemName: finalName, items: [...selectedItems], budgetId, note: noteVal,
+            userId: state.activeUserId, createdAt: nowIso, updatedAt: nowIso
           });
           logActivity(`سجّل مصروف "${finalName}" بقيمة ${fmt(amt)} ج`);
           showToast(`تم تسجيل "${finalName}" (${fmt(amt)} ج)`);
