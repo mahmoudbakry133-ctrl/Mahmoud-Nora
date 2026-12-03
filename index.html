@@ -201,7 +201,7 @@
         <input id="rememberLoginCheck" type="checkbox" checked class="w-4 h-4 accent-teal-400 rounded" />
         <span>تذكر دخولي على هذا الهاتف تلقائياً</span>
       </label>
-      <div class="text-center text-[10px] text-teal-200/70">الإصدار 3.2 — بياناتكما محمية ومتزامنة لحظياً</div>
+      <div class="text-center text-[10px] text-teal-200/70">الإصدار 3.3 — بياناتكما محمية ومتزامنة لحظياً</div>
     </div>
   </div>
 
@@ -288,7 +288,7 @@
   <div id="toastContainer"></div>
 
   <script>
-    const APP_VERSION = '3.2.0';
+    const APP_VERSION = '3.3.0';
     const APP_SHARE_URL = 'https://mahmoudbakry133-ctrl.github.io/Mahmoud-Nora/';
     const DIRECT_SALARY_ID = '__direct_salary__';
 
@@ -739,7 +739,9 @@
       type: 'all',
       selectedBudgetIds: null, // null = all selected
       showEmptyDays: false,
-      sortBy: 'spent_desc'
+      sortBy: 'spent_desc',
+      keyword: '',
+      subCatFilter: 'all'
     };
     let calcState = {
       expr: '',
@@ -853,6 +855,16 @@
     // Mahmoud has full edit/delete control over all records; Nora edits her own
     function canEditRecord(ownerUserId) {
       return state.activeUserId === 'mahmoud' || ownerUserId === state.activeUserId;
+    }
+
+    function normAr(str) {
+      return String(str == null ? '' : str)
+        .toLowerCase()
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي')
+        .replace(/[\u064B-\u0652]/g, '')
+        .trim();
     }
 
     function logActivity(text) {
@@ -2449,7 +2461,54 @@
 
       // Filter expenses by user
       const monthExpenses = (month.expenses || []).filter(e => analyticsState.user === 'all' || e.userId === analyticsState.user);
+      const totalMonthIncome = (month.incomes || []).reduce((acc, inc) => acc + (Number(inc.amount) || 0), 0);
       const totalMonthSpent = monthExpenses.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+
+      // Build Subcategory Breakdown (all Subcategories with spent > 0)
+      const subMap = new Map();
+      monthExpenses.forEach(e => {
+        const cat = getCatById(e.catId);
+        const subTitle = (e.subName || 'عام').trim();
+        const key = `${cat.id}|||${subTitle}`;
+        if (!subMap.has(key)) {
+          subMap.set(key, { key, catId: cat.id, catName: cat.name, catIcon: cat.icon, catColor: cat.color, subName: subTitle, total: 0, count: 0, mTotal: 0, nTotal: 0 });
+        }
+        const rec = subMap.get(key);
+        const amt = Number(e.amount) || 0;
+        rec.total += amt;
+        rec.count += 1;
+        if (e.userId === 'nora') rec.nTotal += amt; else rec.mTotal += amt;
+      });
+      const subRows = Array.from(subMap.values()).map(r => ({
+        ...r,
+        pctSalary: totalMonthIncome > 0 ? Math.round((r.total / totalMonthIncome) * 1000) / 10 : 0,
+        pctSpent: totalMonthSpent > 0 ? Math.round((r.total / totalMonthSpent) * 1000) / 10 : 0
+      })).sort((a, b) => b.total - a.total);
+
+      // Build all known Subcategories for dropdown
+      const allKnownSubs = [];
+      BASE_CATALOG.forEach(c => {
+        c.subcategories.forEach(sub => {
+          allKnownSubs.push({ label: `${c.icon} ${c.name} ← ${sub.name}`, value: sub.name, catName: c.name });
+        });
+      });
+
+      // Instant Keyword / Subcategory Spending Query
+      const kwRaw = (analyticsState.keyword || '').trim();
+      const kwNorm = normAr(kwRaw);
+      const kwMatches = kwNorm ? monthExpenses.filter(e => {
+        const cat = getCatById(e.catId);
+        const bud = (month.budgets || []).find(b => b.id === e.budgetId);
+        const itemsTxt = Array.isArray(e.items) ? e.items.join(' ') : '';
+        const hay = normAr(`${e.itemName || ''} ${itemsTxt} ${e.subName || ''} ${cat.name} ${e.note || ''} ${bud ? bud.name : ''}`);
+        return hay.includes(kwNorm);
+      }) : [];
+      const kwTotal = kwMatches.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+      const kwPctSalary = totalMonthIncome > 0 ? Math.round((kwTotal / totalMonthIncome) * 1000) / 10 : 0;
+      const kwPctSpent = totalMonthSpent > 0 ? Math.round((kwTotal / totalMonthSpent) * 1000) / 10 : 0;
+      const kwMahmoud = kwMatches.filter(e => e.userId !== 'nora').reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+      const kwNora = kwMatches.filter(e => e.userId === 'nora').reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+      const quickKeywords = ['فول', 'سناكس', 'شيبسي', 'مواصلات', 'توكتوك', 'بانيه', 'خضار', 'لبن', 'كهرباء'];
 
       // Compute per-section stats
       const byBudSpent = {};
@@ -2472,7 +2531,8 @@
         const remaining = planned - spent;
         const pct = planned > 0 ? Math.round((spent / planned) * 100) : (spent > 0 ? 100 : 0);
         const shareOfTotal = totalMonthSpent > 0 ? Math.round((spent / totalMonthSpent) * 100) : 0;
-        return { ...b, planned, spent, count, remaining, pct, shareOfTotal };
+        const pctSalary = totalMonthIncome > 0 ? Math.round((spent / totalMonthIncome) * 1000) / 10 : 0;
+        return { ...b, planned, spent, count, remaining, pct, shareOfTotal, pctSalary };
       });
 
       if (analyticsState.sortBy === 'spent_desc') rows.sort((a, b) => b.spent - a.spent);
@@ -2510,6 +2570,77 @@
             <p class="text-[11px] text-slate-500 dark:text-slate-400">نسب الصرف لكل قسم ومصروفات الشهر يوم بيوم</p>
           </div>
           <button type="button" id="btnAnaBack" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200">رجوع</button>
+        </section>
+
+        <!-- INSTANT KEYWORD & SUBCATEGORY ANALYZER (% of Total Salary) -->
+        <section class="bg-gradient-to-br from-teal-700 via-brand-800 to-slate-900 text-white rounded-2xl p-3.5 shadow-md space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-black flex items-center gap-1.5">🔍 حلل أي كلمة أو تصنيف فرعي</h3>
+              <p class="text-[10px] text-teal-100/90">اعرف صرفت كام بالظبط ونسبته من إجمالي المرتب (${fmt(totalMonthIncome)} ج)</p>
+            </div>
+            ${kwRaw ? `<button type="button" id="btnClearAnaKw" class="text-[10px] font-bold bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg">مسح</button>` : ''}
+          </div>
+
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-teal-200 absolute right-3 top-2.5"></i>
+            <input id="anaKeywordInput" type="text" value="${escapeHtml(kwRaw)}" placeholder="اكتب أي كلمة: سناكس، فول، مواصلات، توكتوك، بانيه..." class="w-full pr-9 pl-3 py-2 text-xs bg-white/15 placeholder:text-teal-100/70 text-white border border-white/25 rounded-xl font-bold focus:outline-none focus:bg-white/20" />
+          </div>
+
+          <!-- Subcategory Quick Picker Dropdown -->
+          <select id="anaSubQuickDrop" class="w-full px-2.5 py-2 text-xs bg-slate-900/70 text-white border border-white/20 rounded-xl font-bold">
+            <option value="">📂 أو اختر تصنيف فرعي (Subcategory) جاهز للتحليل...</option>
+            ${allKnownSubs.map(sub => `<option value="${escapeHtml(sub.value)}" ${kwRaw === sub.value ? 'selected' : ''}>${escapeHtml(sub.label)}</option>`).join('')}
+          </select>
+
+          <!-- Quick Keyword Chips -->
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            ${quickKeywords.map(q => `<button type="button" data-qkw="${escapeHtml(q)}" class="ana-qkw-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold transition ${kwRaw === q ? 'bg-amber-400 text-slate-950' : 'bg-white/15 text-teal-50 hover:bg-white/25'}">${escapeHtml(q)}</button>`).join('')}
+          </div>
+
+          <!-- Live Keyword Result Box -->
+          ${kwRaw ? `
+            <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-xl p-3 space-y-2 shadow-inner">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-brand-800 dark:text-teal-300">نتائج البحث عن: "${escapeHtml(kwRaw)}"</span>
+                <span class="text-[10px] font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full text-slate-600 dark:text-slate-300">${kwMatches.length} حركة</span>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5 text-center">
+                <div class="p-2 rounded-lg bg-brand-50 dark:bg-brand-950/40">
+                  <div class="text-[10px] text-slate-500 dark:text-slate-400">إجمالي المصروف</div>
+                  <div class="text-sm font-black text-brand-700 dark:text-teal-300">${fmt(kwTotal)} ج</div>
+                </div>
+                <div class="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40">
+                  <div class="text-[10px] text-slate-500 dark:text-slate-400">من إجمالي المرتب</div>
+                  <div class="text-sm font-black text-amber-700 dark:text-amber-300">${kwPctSalary}%</div>
+                </div>
+                <div class="p-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/40">
+                  <div class="text-[10px] text-slate-500 dark:text-slate-400">من المصروفات</div>
+                  <div class="text-sm font-black text-indigo-700 dark:text-indigo-300">${kwPctSpent}%</div>
+                </div>
+              </div>
+              ${kwMatches.length > 0 ? `
+                <div class="flex items-center justify-between text-[11px] font-bold pt-1 border-t border-slate-100 dark:border-slate-800">
+                  <span class="text-sky-600">${escapeHtml(state.users.mahmoud.name)}: ${fmt(kwMahmoud)} ج</span>
+                  <span class="text-pink-600">${escapeHtml(state.users.nora.name)}: ${fmt(kwNora)} ج</span>
+                </div>
+                <details class="text-[11px]">
+                  <summary class="font-bold text-brand-700 dark:text-teal-400 cursor-pointer">عرض تفاصيل الحركات (${kwMatches.length})</summary>
+                  <div class="mt-1.5 divide-y divide-slate-100 dark:divide-slate-800 max-h-40 overflow-y-auto">
+                    ${kwMatches.map(m => `
+                      <div class="py-1.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                          <div class="font-bold truncate">${escapeHtml(m.itemName)}</div>
+                          <div class="text-[10px] text-slate-400">${escapeHtml(m.date)} • ${escapeHtml(state.users[m.userId]?.name || '')}</div>
+                        </div>
+                        <span class="font-black shrink-0">${fmt(m.amount)} ج</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </details>
+              ` : `<div class="text-center text-xs text-slate-400 py-2">مفيش مصروفات مسجلة بالكلمة دي في ${escapeHtml(month.label)}</div>`}
+            </div>
+          ` : ''}
         </section>
 
         <!-- Dynamic Filter Controls (Dropdowns + User + Sort + Section Checkboxes) -->
@@ -2610,7 +2741,7 @@
                     <span class="text-base">${cat.icon}</span>
                     <div class="min-w-0">
                       <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(r.name)}</div>
-                      <div class="text-[10px] text-slate-400">${r.count} حركة • يمثل ${r.shareOfTotal}% من صرف الشهر</div>
+                      <div class="text-[10px] text-slate-400">${r.count} حركة • <strong>${r.pctSalary}%</strong> من المرتب • ${r.shareOfTotal}% من الصرف</div>
                     </div>
                   </div>
                   <span class="shrink-0 text-xs font-black px-2 py-0.5 rounded-full ${badgeClr}">${r.pct}%</span>
@@ -2635,6 +2766,41 @@
               </div>
             `;
           }).join('')}
+        </section>
+
+        <!-- All Subcategories Breakdown Card (تحليل كل التصنيفات الفرعية ونسبتها من المرتب) -->
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">📂 تحليل التصنيفات الفرعية (Subcategories)</h3>
+              <div class="text-[10px] text-slate-400">اضغط على أي تصنيف فرعي لعرض تفاصيله فوق</div>
+            </div>
+            <span class="text-[11px] font-bold text-brand-700 dark:text-teal-400">${subRows.length} تصنيف</span>
+          </div>
+          ${subRows.length === 0 ? `<div class="text-center py-5 text-xs text-slate-400">لا توجد مصروفات مسجلة في ${escapeHtml(month.label)} بعد</div>` : `
+            <div class="space-y-2 max-h-80 overflow-y-auto">
+              ${subRows.map(sr => `
+                <button type="button" data-pick-subkw="${escapeHtml(sr.subName)}" class="pick-subkw-btn w-full text-right p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 hover:bg-brand-50 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 space-y-1.5 transition">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2 min-w-0">
+                      <span class="text-base">${sr.catIcon}</span>
+                      <div class="min-w-0">
+                        <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(sr.subName)}</div>
+                        <div class="text-[10px] text-slate-400 truncate">${escapeHtml(sr.catName)} • ${sr.count} حركة</div>
+                      </div>
+                    </div>
+                    <div class="text-left shrink-0">
+                      <div class="text-sm font-black text-slate-900 dark:text-white">${fmt(sr.total)} ج</div>
+                      <div class="text-[10px] font-extrabold text-amber-700 dark:text-amber-400">${sr.pctSalary}% من المرتب</div>
+                    </div>
+                  </div>
+                  <div class="h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                    <div class="h-full rounded-full" style="width:${Math.min(100, Math.max(4, sr.pctSpent))}%;background:${sr.catColor}"></div>
+                  </div>
+                </button>
+              `).join('')}
+            </div>
+          `}
         </section>
 
         <!-- Daily Spending Timeline (اليوم الأول، اليوم الثاني، اليوم الثالث...) -->
@@ -2674,6 +2840,29 @@
       `;
 
       document.getElementById('btnAnaBack').addEventListener('click', () => { activeTab = 'budget'; renderAll(); });
+      const kwInp = document.getElementById('anaKeywordInput');
+      if (kwInp) {
+        kwInp.addEventListener('input', ev => {
+          analyticsState.keyword = ev.target.value;
+          renderAll();
+          const el = document.getElementById('anaKeywordInput');
+          if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+        });
+      }
+      const clrKw = document.getElementById('btnClearAnaKw');
+      if (clrKw) clrKw.addEventListener('click', () => { analyticsState.keyword = ''; renderAll(); });
+      const subDrop = document.getElementById('anaSubQuickDrop');
+      if (subDrop) subDrop.addEventListener('change', ev => { analyticsState.keyword = ev.target.value; renderAll(); });
+      container.querySelectorAll('.ana-qkw-btn').forEach(btn => {
+        btn.addEventListener('click', () => { analyticsState.keyword = btn.dataset.qkw; renderAll(); });
+      });
+      container.querySelectorAll('.pick-subkw-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          analyticsState.keyword = btn.dataset.pickSubkw;
+          renderAll();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
       document.getElementById('anaMonthDrop').addEventListener('change', ev => { analyticsState.monthKey = ev.target.value; analyticsState.selectedBudgetIds = null; renderAll(); });
       document.getElementById('anaSortDrop').addEventListener('change', ev => { analyticsState.sortBy = ev.target.value; renderAll(); });
       document.getElementById('anaUserDrop').addEventListener('change', ev => { analyticsState.user = ev.target.value; renderAll(); });
