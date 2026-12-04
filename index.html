@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f766e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -201,7 +201,7 @@
         <input id="rememberLoginCheck" type="checkbox" checked class="w-4 h-4 accent-teal-400 rounded" />
         <span>تذكر دخولي على هذا الهاتف تلقائياً</span>
       </label>
-      <div class="text-center text-[10px] text-teal-200/70">الإصدار 3.5 — بياناتكما محمية ومتزامنة لحظياً</div>
+      <div class="text-center text-[10px] text-teal-200/70">الإصدار 3.6 Pro — بياناتكما محمية ومتزامنة لحظياً</div>
     </div>
   </div>
 
@@ -288,9 +288,23 @@
   <div id="toastContainer"></div>
 
   <script>
-    const APP_VERSION = '3.5.0';
+    const APP_VERSION = '3.6.0';
     const APP_SHARE_URL = 'https://mahmoudbakry133-ctrl.github.io/Mahmoud-Nora/';
     const DIRECT_SALARY_ID = '__direct_salary__';
+    function toPiasters(v) { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) : 0; }
+    function fromPiasters(p) { return Math.round(Number(p) || 0) / 100; }
+    function getCairoTodayStr() {
+      try {
+        const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date());
+        const m = {}; parts.forEach(p => { m[p.type] = p.value; });
+        return `${m.year}-${m.month}-${m.day}`;
+      } catch (e) { return new Date().toISOString().slice(0, 10); }
+    }
+    const __pinRuntime = { failed: 0, lockedUntil: 0 };
+    window.__baytnaErrors = [];
+    window.addEventListener('error', (ev) => { window.__baytnaErrors.push(String(ev.message || 'Error')); });
+    window.addEventListener('unhandledrejection', (ev) => { window.__baytnaErrors.push(String(ev.reason || 'Promise Error')); });
+
 
     // =========================================================================
     // 1. MEGA EGYPTIAN HOUSEHOLD & SUPERMARKET CATALOG (20 Categories, 65+ Subcategories, 400+ Items)
@@ -886,8 +900,9 @@
       const q = normAr(rawKw);
       if (!q) return [];
       for (const grp of KEYWORD_SYNONYM_GROUPS) {
-        if (grp.some(w => normAr(w) === q || (q.length >= 3 && normAr(w).includes(q)))) {
-          return grp.map(w => normAr(w));
+        const normed = grp.map(w => normAr(w));
+        if (normed.some(w => w === q || w.split(/\s+/).includes(q))) {
+          return normed;
         }
       }
       return [q];
@@ -1003,6 +1018,11 @@
       document.getElementById('loginErrorMsg').textContent = '';
       loginPinBuffer += digit;
       updateLoginUi();
+      if (__pinRuntime.lockedUntil > Date.now()) {
+        const sec = Math.ceil((__pinRuntime.lockedUntil - Date.now()) / 1000);
+        document.getElementById('loginErrorMsg').textContent = `تم قفل المحاولات مؤقتاً (${sec} ثانية)`;
+        loginPinBuffer = ''; updateLoginUi(); return;
+      }
       if (loginPinBuffer.length === 4) {
         const target = state.users[loginSelectedUid];
         const expectedPin = target.pin || (loginSelectedUid === 'mahmoud' ? '2006' : '2109');
@@ -1029,7 +1049,14 @@
           dotsWrap.classList.remove('animate-shake');
           void dotsWrap.offsetWidth;
           dotsWrap.classList.add('animate-shake');
-          document.getElementById('loginErrorMsg').textContent = 'الرقم السري غير صحيح — حاول مرة أخرى';
+          __pinRuntime.failed += 1;
+          if (__pinRuntime.failed >= 5) {
+            __pinRuntime.lockedUntil = Date.now() + 60000;
+            __pinRuntime.failed = 0;
+            document.getElementById('loginErrorMsg').textContent = '5 محاولات خاطئة — انتظر 60 ثانية';
+          } else {
+            document.getElementById('loginErrorMsg').textContent = `الرقم السري غير صحيح (متبقي ${5 - __pinRuntime.failed})`;
+          }
           setTimeout(() => { loginPinBuffer = ''; updateLoginUi(); }, 380);
         }
       }
@@ -1236,47 +1263,68 @@
     }
 
     function calcDebtTotals() {
-      const items = state.debt.items || [];
-      let total = 0, paid = 0, urgentRem = 0, deferredRem = 0, installmentRem = 0;
+      const items = (state.debt && state.debt.items) || [];
+      let totalP = 0, paidP = 0, urgentP = 0, deferredP = 0, instP = 0;
       items.forEach(d => {
-        const t = Number(d.total) || 0;
-        const p = Number(d.paid) || 0;
+        const t = toPiasters(d.total);
+        const p = toPiasters(d.paid);
         const rem = Math.max(0, t - p);
-        total += t;
-        paid += p;
-        if (d.type === 'urgent') urgentRem += rem;
-        else if (d.type === 'installment') installmentRem += rem;
-        else deferredRem += rem;
+        totalP += t; paidP += p;
+        if (d.type === 'urgent') urgentP += rem;
+        else if (d.type === 'installment') instP += rem;
+        else deferredP += rem;
       });
-      return { total, paid, remaining: Math.max(0, total - paid), urgentRem, deferredRem, installmentRem, count: items.length };
+      return {
+        total: fromPiasters(totalP),
+        paid: fromPiasters(paidP),
+        remaining: fromPiasters(Math.max(0, totalP - paidP)),
+        urgentRem: fromPiasters(urgentP),
+        deferredRem: fromPiasters(deferredP),
+        installmentRem: fromPiasters(instP),
+        count: items.length
+      };
     }
 
     function calcMonthSummary(month) {
-      const totalIncome = (month.incomes || []).reduce((s, i) => s + (Number(i.amount) || 0), 0);
-      const totalPlanned = (month.budgets || []).reduce((s, b) => s + (Number(b.planned) || 0), 0);
-      const unallocated = totalIncome - totalPlanned;
+      const totalIncomeP = (month.incomes || []).reduce((s, i) => s + toPiasters(i.amount), 0);
+      const totalPlannedP = (month.budgets || []).reduce((s, b) => s + toPiasters(b.planned), 0);
+      const totalIncome = fromPiasters(totalIncomeP);
+      const totalPlanned = fromPiasters(totalPlannedP);
+      const unallocated = fromPiasters(totalIncomeP - totalPlannedP);
 
       const expenses = month.expenses || [];
-      const totalSpent = expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
-      const remaining = totalIncome - totalSpent;
-
-      const byUser = { mahmoud: { total: 0, count: 0 }, nora: { total: 0, count: 0 } };
-      const byBudget = {};
-      const byCat = {};
-      let directSalarySpent = 0;
+      let totalSpentP = 0, directSalaryP = 0;
+      const byUserP = { mahmoud: { p: 0, count: 0 }, nora: { p: 0, count: 0 } };
+      const byBudgetP = {};
+      const byCatP = {};
 
       expenses.forEach(e => {
-        const amt = Number(e.amount) || 0;
+        if (e.kind === 'transfer') return;
+        const sign = e.isRefund ? -1 : 1;
+        const amtP = toPiasters(e.amount) * sign;
+        totalSpentP += amtP;
         const uid = e.userId === 'nora' ? 'nora' : 'mahmoud';
-        byUser[uid].total += amt;
-        byUser[uid].count += 1;
+        byUserP[uid].p += amtP;
+        byUserP[uid].count += 1;
         if (e.budgetId && e.budgetId !== DIRECT_SALARY_ID) {
-          byBudget[e.budgetId] = (byBudget[e.budgetId] || 0) + amt;
+          byBudgetP[e.budgetId] = (byBudgetP[e.budgetId] || 0) + amtP;
         } else if (e.budgetId === DIRECT_SALARY_ID) {
-          directSalarySpent += amt;
+          directSalaryP += amtP;
         }
-        byCat[e.catId] = (byCat[e.catId] || 0) + amt;
+        byCatP[e.catId] = (byCatP[e.catId] || 0) + amtP;
       });
+
+      const totalSpent = fromPiasters(totalSpentP);
+      const remaining = fromPiasters(totalIncomeP - totalSpentP);
+      const directSalarySpent = fromPiasters(directSalaryP);
+      const byUser = {
+        mahmoud: { total: fromPiasters(byUserP.mahmoud.p), count: byUserP.mahmoud.count },
+        nora: { total: fromPiasters(byUserP.nora.p), count: byUserP.nora.count }
+      };
+      const byBudget = {};
+      Object.keys(byBudgetP).forEach(k => { byBudget[k] = fromPiasters(byBudgetP[k]); });
+      const byCat = {};
+      Object.keys(byCatP).forEach(k => { byCat[k] = fromPiasters(byCatP[k]); });
 
       const fixedPlanned = (month.budgets || []).filter(b => b.type === 'fixed').reduce((s, b) => s + (Number(b.planned) || 0), 0);
       const varPlanned = (month.budgets || []).filter(b => b.type === 'variable').reduce((s, b) => s + (Number(b.planned) || 0), 0);
@@ -2620,8 +2668,11 @@
             return subNorm === kwNorm;
           }
           const itemsTxt = Array.isArray(e.items) ? e.items.join(' ') : '';
-          const itemHay = normAr(`${e.itemName || ''} ${itemsTxt} ${e.note || ''}`);
-          return terms.some(t => itemHay.includes(t));
+          const itemHay = normAr(`${e.itemName || ''} ${itemsTxt}`);
+          return terms.some(t => {
+            if (t.includes(' ')) return itemHay.includes(t);
+            return itemHay.split(/[\s+/،,.-]+/).some(tok => tok === t || (t.length >= 3 && tok.startsWith(t)));
+          });
         });
         const total = matches.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
         const pSal = pctOfInc(total);
@@ -3047,12 +3098,45 @@
       const cleaned = String(rawExpr || '').replace(/×/g, '*').replace(/÷/g, '/').replace(/[^0-9+\-*/.%() ]/g, '').trim();
       if (!cleaned) return '0';
       try {
-        // Convert trailing percentage like "200*10%" -> "200*(10/100)"
-        const normalized = cleaned.replace(/(\d+(\.\d+)?)%/g, '($1/100)');
-        // Safe recursive descent / Function on strictly digits & operators only
-        if (!/^[0-9+\-*/.() ]+$/.test(normalized)) return 'خطأ';
-        const val = Function('"use strict"; return (' + normalized + ')')();
-        if (typeof val !== 'number' || !isFinite(val)) return 'خطأ';
+        const normalized = cleaned.replace(/(\d+(?:\.\d+)?)%/g, '($1/100)');
+        const tokens = normalized.match(/\d+(?:\.\d+)?|[+\-*/()]/g);
+        if (!tokens || tokens.join('') !== normalized.replace(/\s+/g, '')) return 'خطأ';
+        let pos = 0;
+        function parseExpr() {
+          let left = parseTerm();
+          while (tokens[pos] === '+' || tokens[pos] === '-') {
+            const op = tokens[pos++];
+            const right = parseTerm();
+            left = op === '+' ? left + right : left - right;
+          }
+          return left;
+        }
+        function parseTerm() {
+          let left = parseFactor();
+          while (tokens[pos] === '*' || tokens[pos] === '/') {
+            const op = tokens[pos++];
+            const right = parseFactor();
+            if (op === '/' && right === 0) throw new Error('DivZero');
+            left = op === '*' ? left * right : left / right;
+          }
+          return left;
+        }
+        function parseFactor() {
+          if (tokens[pos] === '+') { pos++; return parseFactor(); }
+          if (tokens[pos] === '-') { pos++; return -parseFactor(); }
+          if (tokens[pos] === '(') {
+            pos++;
+            const v = parseExpr();
+            if (tokens[pos] !== ')') throw new Error('Paren');
+            pos++;
+            return v;
+          }
+          const num = Number(tokens[pos++]);
+          if (!Number.isFinite(num)) throw new Error('NaN');
+          return num;
+        }
+        const val = parseExpr();
+        if (pos !== tokens.length || !Number.isFinite(val)) return 'خطأ';
         return String(Math.round(val * 10000) / 10000);
       } catch (e) {
         return 'خطأ';

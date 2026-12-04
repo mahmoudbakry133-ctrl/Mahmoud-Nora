@@ -1,4 +1,5 @@
 {
-  "version": "3.5.0",
-  "notes": "إصلاح دقة البحث في صفحة التحليل: فصل التصنيفات الفرعية بدقة ومنع تداخل الأصناف غير المرتبطة مثل اللبن أو القهوة"
+  "version": "3.6.0",
+  "build": "20261204",
+  "notes": "Upgraded V3.5.0 with integer-piaster math, strict Arabic search, safe arithmetic parser, PIN lockout, Cairo timezone & non-disruptive sync"
 }
