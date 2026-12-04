@@ -201,7 +201,7 @@
         <input id="rememberLoginCheck" type="checkbox" checked class="w-4 h-4 accent-teal-400 rounded" />
         <span>تذكر دخولي على هذا الهاتف تلقائياً</span>
       </label>
-      <div class="text-center text-[10px] text-teal-200/70">الإصدار 3.4 — بياناتكما محمية ومتزامنة لحظياً</div>
+      <div class="text-center text-[10px] text-teal-200/70">الإصدار 3.5 — بياناتكما محمية ومتزامنة لحظياً</div>
     </div>
   </div>
 
@@ -288,7 +288,7 @@
   <div id="toastContainer"></div>
 
   <script>
-    const APP_VERSION = '3.4.0';
+    const APP_VERSION = '3.5.0';
     const APP_SHARE_URL = 'https://mahmoudbakry133-ctrl.github.io/Mahmoud-Nora/';
     const DIRECT_SALARY_ID = '__direct_salary__';
 
@@ -871,9 +871,11 @@
 
     // Unified Arabic synonym groups so searching "سناكس" or "شيبسي" returns the exact same unified result
     const KEYWORD_SYNONYM_GROUPS = [
-      ['شيبسي وسناكس', 'سناكس', 'شيبسي', 'كراتيه', 'دوريتوس', 'تسالي', 'بسكوت', 'مولتو', 'ويفر', 'شوكولاته'],
-      ['مواصلات', 'توكتوك', 'ميكروباص', 'اوبر', 'اندرايف', 'ديدي', 'تاكسي', 'مترو', 'اتوبيس', 'باص', 'موتوسيكل'],
-      ['فطار وفول', 'فول', 'طعميه', 'بطاطس', 'مسقعه', 'بابا غنوج', 'بيض', 'عيش', 'فينو'],
+      ['شيبسي وسناكس', 'شيبسي', 'سناكس', 'كراتيه', 'دوريتوس', 'شيتوس', 'ليز', 'تايجر'],
+      ['مواصلات', 'توكتوك', 'توك توك', 'ميكروباص', 'اوبر', 'اندرايف', 'ديدي', 'كريم', 'تاكسي', 'مترو', 'اتوبيس', 'باص', 'موتوسيكل'],
+      ['فول', 'سندوتش فول', 'علبه فول'],
+      ['طعميه', 'سندوتش طعميه', 'عجينه طعميه'],
+      ['لبن', 'حليب', 'لبن بخيره', 'لبن سايب'],
       ['خضار', 'طماطم', 'بطاطس', 'بصل', 'خيار', 'خس', 'جرجير', 'جزر', 'فلفل', 'كوسه', 'باذنجان', 'باميه', 'بسله', 'ملوخيه', 'ليمون'],
       ['دواجن وفراخ', 'فراخ', 'بانيه', 'وراك', 'دبابيس', 'كبده فراخ', 'كبد وقوانص', 'صدور'],
       ['لحوم', 'لحمه', 'مفروم', 'مفرومه', 'سجق', 'كبده', 'كفته', 'برجر'],
@@ -2608,13 +2610,18 @@
       function computeKeywordHtml(rawKw) {
         const kw = (rawKw || '').trim();
         if (!kw) return '';
+        const kwNorm = normAr(kw);
+        const isKnownSub = allKnownSubs.some(sub => normAr(sub.value) === kwNorm) || subRows.some(sr => normAr(sr.subName) === kwNorm);
         const terms = getExpandedKeywords(kw);
         const matches = monthExpenses.filter(e => {
-          const cat = getCatById(e.catId);
-          const bud = allBudgets.find(b => b.id === e.budgetId);
+          if (isKnownSub) {
+            let subNorm = normAr(e.subName || '');
+            if (subNorm === normAr('شوكولاتة وبسكوت وشيبسي')) subNorm = normAr('شيبسي وسناكس وحلويات');
+            return subNorm === kwNorm;
+          }
           const itemsTxt = Array.isArray(e.items) ? e.items.join(' ') : '';
-          const hay = normAr(`${e.itemName || ''} ${itemsTxt} ${e.subName || ''} ${cat.name} ${e.note || ''} ${bud ? bud.name : ''}`);
-          return terms.some(t => hay.includes(t));
+          const itemHay = normAr(`${e.itemName || ''} ${itemsTxt} ${e.note || ''}`);
+          return terms.some(t => itemHay.includes(t));
         });
         const total = matches.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
         const pSal = pctOfInc(total);
@@ -2627,7 +2634,7 @@
             <div class="flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <div class="text-xs font-extrabold text-brand-800 dark:text-teal-300 truncate">نتيجة: "${escapeHtml(kw)}"</div>
-                ${isGroup ? `<div class="text-[10px] text-slate-400">بحث ذكي موحّد (يشمل الكلمات المرتبطة تلقائياً)</div>` : ''}
+                ${isKnownSub ? `<div class="text-[10px] text-slate-400">تحليل التصنيف الفرعي (Subcategory) بدقة</div>` : (isGroup ? `<div class="text-[10px] text-slate-400">بحث ذكي موحّد (يشمل المرادفات المرتبطة فقط)</div>` : '')}
               </div>
               <span class="shrink-0 text-[10px] font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full text-slate-600 dark:text-slate-300">${matches.length} حركة</span>
             </div>
