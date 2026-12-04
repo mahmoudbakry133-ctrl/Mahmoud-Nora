@@ -201,7 +201,7 @@
         <input id="rememberLoginCheck" type="checkbox" checked class="w-4 h-4 accent-teal-400 rounded" />
         <span>تذكر دخولي على هذا الهاتف تلقائياً</span>
       </label>
-      <div class="text-center text-[10px] text-teal-200/70">الإصدار 3.3 — بياناتكما محمية ومتزامنة لحظياً</div>
+      <div class="text-center text-[10px] text-teal-200/70">الإصدار 3.4 — بياناتكما محمية ومتزامنة لحظياً</div>
     </div>
   </div>
 
@@ -288,7 +288,7 @@
   <div id="toastContainer"></div>
 
   <script>
-    const APP_VERSION = '3.3.0';
+    const APP_VERSION = '3.4.0';
     const APP_SHARE_URL = 'https://mahmoudbakry133-ctrl.github.io/Mahmoud-Nora/';
     const DIRECT_SALARY_ID = '__direct_salary__';
 
@@ -344,7 +344,7 @@
         defaultBudgetName: 'مصروف البيت والخزين',
         subcategories: [
           { name: 'عيش ومخبوزات طازجة', items: ['عيش بلدي', 'فينو / كيزر', 'توست أبيض / أسمر', 'عيش شامي / سوري / تورتيلا', 'باتيه / كرواسون', 'قرص طرية / بالعجوة', 'فايش', 'بقسماط / باتون ساليه', 'منين / كحك وبسكوت', 'أخرى'] },
-          { name: 'شوكولاتة وبسكوت وشيبسي', items: ['شيبسي / سناكس للأولاد', 'بسكوت سادة / بالشوكولاتة', 'ويفر / مولتو / هوهوز', 'شوكولاتة بار', 'كيك جاهز', 'مارشميلو / جيلي كولا / لبان', 'أخرى'] },
+          { name: 'شيبسي وسناكس وحلويات', items: ['شيبسي وسناكس', 'بسكوت سادة / بالشوكولاتة', 'ويفر / مولتو / هوهوز', 'شوكولاتة', 'كيك جاهز', 'مارشميلو / جيلي / لبان', 'أخرى'] },
           { name: 'مكسرات وتسالي ومقرمشات', items: ['لب سوري / سوبر / أبيض', 'فول سوداني', 'فشار (ذرة)', 'لوز / بندق / عين جمل / كاجو', 'زبيب وجوز هند', 'ترمس وحمص الشام', 'أخرى'] },
           { name: 'حلويات شرقية وغربية', items: ['كنافة / بسبوسة / جلاش حلو', 'تورتة / جاتوه', 'آيس كريم عائلي', 'أم علي / رز بلبن / كشري حلو', 'أخرى'] }
         ]
@@ -690,6 +690,7 @@
         chatMessages: [],
         chatLastRead: { mahmoud: 0, nora: 0 },
         shoppingList: [],
+        savingsGoals: [],
         customCatalog: [],
         deletedIds: [],
         deletedMonths: [],
@@ -767,6 +768,7 @@
       if (parsed.users.mahmoud && !parsed.users.mahmoud.pin) parsed.users.mahmoud.pin = '2006';
       if (parsed.users.nora && !parsed.users.nora.pin) parsed.users.nora.pin = '2109';
       if (!Array.isArray(parsed.shoppingList)) parsed.shoppingList = [];
+      if (!Array.isArray(parsed.savingsGoals)) parsed.savingsGoals = [];
       if (!Array.isArray(parsed.deletedIds)) parsed.deletedIds = [];
       if (!Array.isArray(parsed.deletedMonths)) parsed.deletedMonths = [];
       if (!Array.isArray(parsed.customCatalog)) parsed.customCatalog = [];
@@ -865,6 +867,28 @@
         .replace(/ى/g, 'ي')
         .replace(/[\u064B-\u0652]/g, '')
         .trim();
+    }
+
+    // Unified Arabic synonym groups so searching "سناكس" or "شيبسي" returns the exact same unified result
+    const KEYWORD_SYNONYM_GROUPS = [
+      ['شيبسي وسناكس', 'سناكس', 'شيبسي', 'كراتيه', 'دوريتوس', 'تسالي', 'بسكوت', 'مولتو', 'ويفر', 'شوكولاته'],
+      ['مواصلات', 'توكتوك', 'ميكروباص', 'اوبر', 'اندرايف', 'ديدي', 'تاكسي', 'مترو', 'اتوبيس', 'باص', 'موتوسيكل'],
+      ['فطار وفول', 'فول', 'طعميه', 'بطاطس', 'مسقعه', 'بابا غنوج', 'بيض', 'عيش', 'فينو'],
+      ['خضار', 'طماطم', 'بطاطس', 'بصل', 'خيار', 'خس', 'جرجير', 'جزر', 'فلفل', 'كوسه', 'باذنجان', 'باميه', 'بسله', 'ملوخيه', 'ليمون'],
+      ['دواجن وفراخ', 'فراخ', 'بانيه', 'وراك', 'دبابيس', 'كبده فراخ', 'كبد وقوانص', 'صدور'],
+      ['لحوم', 'لحمه', 'مفروم', 'مفرومه', 'سجق', 'كبده', 'كفته', 'برجر'],
+      ['فواتير', 'كهرباء', 'غاز', 'مياه', 'انترنت', 'شحن', 'موبايل']
+    ];
+
+    function getExpandedKeywords(rawKw) {
+      const q = normAr(rawKw);
+      if (!q) return [];
+      for (const grp of KEYWORD_SYNONYM_GROUPS) {
+        if (grp.some(w => normAr(w) === q || (q.length >= 3 && normAr(w).includes(q)))) {
+          return grp.map(w => normAr(w));
+        }
+      }
+      return [q];
     }
 
     function logActivity(text) {
@@ -1147,6 +1171,8 @@
 
       // Merge shopping list
       state.shoppingList = mergeByUpdatedAt(state.shoppingList, remote.shoppingList, delSet);
+      // Merge savings goals
+      state.savingsGoals = mergeByUpdatedAt(state.savingsGoals || [], remote.savingsGoals || [], delSet);
 
       // Merge custom catalog
       if (Array.isArray(remote.customCatalog)) {
@@ -1298,6 +1324,8 @@
       pills.querySelectorAll('.month-pill').forEach(btn => {
         btn.addEventListener('click', () => {
           state.activeMonthKey = btn.dataset.monthKey;
+          analyticsState.monthKey = btn.dataset.monthKey;
+          analyticsState.selectedBudgetIds = null;
           expenseFilter.budgetId = 'all';
           saveState(true);
           renderAll();
@@ -1432,6 +1460,29 @@
           </section>
         ` : ''}
 
+        <!-- Unpaid Fixed Bills Reminder Strip -->
+        ${(() => {
+          const unpaidFixed = (month.budgets || []).filter(b => b.type === 'fixed' && (Number(b.planned) || 0) > 0 && !(sum.byBudget[b.id] > 0));
+          if (unpaidFixed.length === 0) return '';
+          const unpaidSum = unpaidFixed.reduce((acc, b) => acc + (Number(b.planned) || 0), 0);
+          return `
+            <details class="bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 rounded-2xl p-3">
+              <summary class="text-xs font-extrabold text-sky-800 dark:text-sky-300 cursor-pointer flex items-center justify-between">
+                <span>⚡ التزامات ثابتة لم تُدفع بعد (${unpaidFixed.length})</span>
+                <span class="text-[11px]">${fmt(unpaidSum)} ج</span>
+              </summary>
+              <div class="mt-2 space-y-1.5 max-h-44 overflow-y-auto">
+                ${unpaidFixed.map(b => `
+                  <div class="flex items-center justify-between gap-2 bg-white dark:bg-slate-800 px-2.5 py-1.5 rounded-xl border border-sky-100 dark:border-slate-700 text-xs">
+                    <span class="font-bold text-slate-700 dark:text-slate-200 truncate">${escapeHtml(b.name)} (${fmt(b.planned)} ج)</span>
+                    <button type="button" data-pay-unpaid="${escapeHtml(b.id)}" class="pay-unpaid-btn shrink-0 px-2.5 py-1 rounded-lg bg-brand-700 text-white text-[10px] font-extrabold">ادفع الآن</button>
+                  </div>
+                `).join('')}
+              </div>
+            </details>
+          `;
+        })()}
+
         <!-- Quick Actions Strip (4 Actions incl. Basket & Debt) -->
         <section class="grid grid-cols-4 gap-2">
           <button type="button" id="qaAddExp" class="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-2 flex flex-col items-center gap-1 hover:border-brand-500 active:scale-95 transition">
@@ -1548,6 +1599,26 @@
           </div>
         </section>
 
+        <!-- Savings Goals Card (حصالة البيت وأهداف الادخار) -->
+        ${(() => {
+          const goals = state.savingsGoals || [];
+          const totalSaved = goals.reduce((acc, g) => acc + (Number(g.saved) || 0), 0);
+          const totalTarget = goals.reduce((acc, g) => acc + (Number(g.target) || 0), 0);
+          const gPct = totalTarget > 0 ? Math.min(100, Math.round((totalSaved / totalTarget) * 100)) : 0;
+          return `
+            <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-bold text-slate-500 dark:text-slate-400">🏦 حصالة البيت وأهداف الادخار (${goals.length})</div>
+                  <div class="text-base font-extrabold text-emerald-700 dark:text-emerald-400 mt-0.5">${fmt(totalSaved)} <span class="text-xs font-semibold text-slate-500">ج من ${fmt(totalTarget)} ج (${gPct}%)</span></div>
+                </div>
+                <button type="button" id="btnOpenSavingsModal" class="shrink-0 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">إدارة الحصالة</button>
+              </div>
+              ${totalTarget > 0 ? `<div class="h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500 rounded-full" style="width:${gPct}%"></div></div>` : ''}
+            </section>
+          `;
+        })()}
+
         <!-- Visual Chart 1: Doughnut -->
         <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm">
           <div class="flex items-center justify-between mb-2">
@@ -1647,6 +1718,14 @@
       document.getElementById('qaOpenAnalytics').addEventListener('click', () => { analyticsState.monthKey = state.activeMonthKey; analyticsState.selectedBudgetIds = null; activeTab = 'analytics'; renderAll(); });
       document.getElementById('qaOpenCalculator').addEventListener('click', () => { activeTab = 'calculator'; renderAll(); });
       document.getElementById('btnDebtModal').addEventListener('click', openDebtModal);
+      const savBtn = document.getElementById('btnOpenSavingsModal');
+      if (savBtn) savBtn.addEventListener('click', openSavingsModal);
+      container.querySelectorAll('.pay-unpaid-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const b = (month.budgets || []).find(x => x.id === btn.dataset.payUnpaid);
+          if (b) openQuickSpendBudgetModal(b);
+        });
+      });
       document.getElementById('btnOpenMiniChat').addEventListener('click', openMiniChatModal);
       document.getElementById('btnViewAllExpenses').addEventListener('click', () => { activeTab = 'expenses'; renderAll(); });
       document.getElementById('btnShowAllActivity').addEventListener('click', openAllActivityModal);
@@ -2453,22 +2532,53 @@
       const allBudgets = month.budgets || [];
       const typeFilteredBudgets = allBudgets.filter(b => analyticsState.type === 'all' || b.type === analyticsState.type);
 
-      // Initialize checked budgets if null
       if (!Array.isArray(analyticsState.selectedBudgetIds)) {
         analyticsState.selectedBudgetIds = allBudgets.map(b => b.id);
       }
       const selSet = new Set(analyticsState.selectedBudgetIds);
 
-      // Filter expenses by user
       const monthExpenses = (month.expenses || []).filter(e => analyticsState.user === 'all' || e.userId === analyticsState.user);
       const totalMonthIncome = (month.incomes || []).reduce((acc, inc) => acc + (Number(inc.amount) || 0), 0);
       const totalMonthSpent = monthExpenses.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+      const monthRemaining = totalMonthIncome - totalMonthSpent;
 
-      // Build Subcategory Breakdown (all Subcategories with spent > 0)
+      // Exact 100% Salary Breakdown (Fixed Actual + Variable Actual + Direct Salary + Remaining = 100% of Income)
+      let fixedActual = 0, varActual = 0, directSalarySpent = 0;
+      const byBudSpent = {};
+      const byBudCount = {};
+      const budTypeMap = {};
+      allBudgets.forEach(b => { budTypeMap[b.id] = b.type; });
+
+      monthExpenses.forEach(e => {
+        const amt = Number(e.amount) || 0;
+        if (e.budgetId && e.budgetId !== DIRECT_SALARY_ID && budTypeMap[e.budgetId]) {
+          byBudSpent[e.budgetId] = (byBudSpent[e.budgetId] || 0) + amt;
+          byBudCount[e.budgetId] = (byBudCount[e.budgetId] || 0) + 1;
+          if (budTypeMap[e.budgetId] === 'fixed') fixedActual += amt;
+          else varActual += amt;
+        } else {
+          directSalarySpent += amt;
+        }
+      });
+
+      const pctOfInc = (v) => totalMonthIncome > 0 ? Math.round((v / totalMonthIncome) * 1000) / 10 : 0;
+
+      // Previous Month Comparison (Month-over-Month)
+      const curIdx = monthKeys.indexOf(month.key);
+      const prevMonth = curIdx >= 0 && curIdx + 1 < monthKeys.length ? state.months[monthKeys[curIdx + 1]] : null;
+      let prevSpent = 0, momDiff = 0, momPct = 0;
+      if (prevMonth) {
+        prevSpent = (prevMonth.expenses || []).filter(e => analyticsState.user === 'all' || e.userId === analyticsState.user).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+        momDiff = totalMonthSpent - prevSpent;
+        momPct = prevSpent > 0 ? Math.round((momDiff / prevSpent) * 100) : 0;
+      }
+
+      // Build Subcategory Breakdown (unifying legacy "شوكولاتة وبسكوت وشيبسي" with "شيبسي وسناكس وحلويات")
       const subMap = new Map();
       monthExpenses.forEach(e => {
         const cat = getCatById(e.catId);
-        const subTitle = (e.subName || 'عام').trim();
+        let subTitle = (e.subName || 'عام').trim();
+        if (subTitle === 'شوكولاتة وبسكوت وشيبسي') subTitle = 'شيبسي وسناكس وحلويات';
         const key = `${cat.id}|||${subTitle}`;
         if (!subMap.has(key)) {
           subMap.set(key, { key, catId: cat.id, catName: cat.name, catIcon: cat.icon, catColor: cat.color, subName: subTitle, total: 0, count: 0, mTotal: 0, nTotal: 0 });
@@ -2481,48 +2591,83 @@
       });
       const subRows = Array.from(subMap.values()).map(r => ({
         ...r,
-        pctSalary: totalMonthIncome > 0 ? Math.round((r.total / totalMonthIncome) * 1000) / 10 : 0,
+        pctSalary: pctOfInc(r.total),
         pctSpent: totalMonthSpent > 0 ? Math.round((r.total / totalMonthSpent) * 1000) / 10 : 0
       })).sort((a, b) => b.total - a.total);
 
-      // Build all known Subcategories for dropdown
       const allKnownSubs = [];
       BASE_CATALOG.forEach(c => {
         c.subcategories.forEach(sub => {
-          allKnownSubs.push({ label: `${c.icon} ${c.name} ← ${sub.name}`, value: sub.name, catName: c.name });
+          allKnownSubs.push({ label: `${c.icon} ${c.name} ← ${sub.name}`, value: sub.name });
         });
       });
 
-      // Instant Keyword / Subcategory Spending Query
-      const kwRaw = (analyticsState.keyword || '').trim();
-      const kwNorm = normAr(kwRaw);
-      const kwMatches = kwNorm ? monthExpenses.filter(e => {
-        const cat = getCatById(e.catId);
-        const bud = (month.budgets || []).find(b => b.id === e.budgetId);
-        const itemsTxt = Array.isArray(e.items) ? e.items.join(' ') : '';
-        const hay = normAr(`${e.itemName || ''} ${itemsTxt} ${e.subName || ''} ${cat.name} ${e.note || ''} ${bud ? bud.name : ''}`);
-        return hay.includes(kwNorm);
-      }) : [];
-      const kwTotal = kwMatches.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
-      const kwPctSalary = totalMonthIncome > 0 ? Math.round((kwTotal / totalMonthIncome) * 1000) / 10 : 0;
-      const kwPctSpent = totalMonthSpent > 0 ? Math.round((kwTotal / totalMonthSpent) * 1000) / 10 : 0;
-      const kwMahmoud = kwMatches.filter(e => e.userId !== 'nora').reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
-      const kwNora = kwMatches.filter(e => e.userId === 'nora').reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
-      const quickKeywords = ['فول', 'سناكس', 'شيبسي', 'مواصلات', 'توكتوك', 'بانيه', 'خضار', 'لبن', 'كهرباء'];
+      // Unified Quick Keywords (merged شيبسي وسناكس into ONE chip!)
+      const quickKeywords = ['شيبسي وسناكس', 'فول', 'مواصلات', 'بانيه', 'خضار', 'لبن', 'كهرباء'];
 
-      // Compute per-section stats
-      const byBudSpent = {};
-      const byBudCount = {};
-      let directSalarySpent = 0;
-      monthExpenses.forEach(e => {
-        const amt = Number(e.amount) || 0;
-        if (e.budgetId && e.budgetId !== DIRECT_SALARY_ID) {
-          byBudSpent[e.budgetId] = (byBudSpent[e.budgetId] || 0) + amt;
-          byBudCount[e.budgetId] = (byBudCount[e.budgetId] || 0) + 1;
-        } else {
-          directSalarySpent += amt;
-        }
-      });
+      function computeKeywordHtml(rawKw) {
+        const kw = (rawKw || '').trim();
+        if (!kw) return '';
+        const terms = getExpandedKeywords(kw);
+        const matches = monthExpenses.filter(e => {
+          const cat = getCatById(e.catId);
+          const bud = allBudgets.find(b => b.id === e.budgetId);
+          const itemsTxt = Array.isArray(e.items) ? e.items.join(' ') : '';
+          const hay = normAr(`${e.itemName || ''} ${itemsTxt} ${e.subName || ''} ${cat.name} ${e.note || ''} ${bud ? bud.name : ''}`);
+          return terms.some(t => hay.includes(t));
+        });
+        const total = matches.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+        const pSal = pctOfInc(total);
+        const pSp = totalMonthSpent > 0 ? Math.round((total / totalMonthSpent) * 1000) / 10 : 0;
+        const mTot = matches.filter(e => e.userId !== 'nora').reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+        const nTot = matches.filter(e => e.userId === 'nora').reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+        const isGroup = terms.length > 1;
+        return `
+          <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-xl p-3 space-y-2 shadow-inner mt-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-brand-800 dark:text-teal-300 truncate">نتيجة: "${escapeHtml(kw)}"</div>
+                ${isGroup ? `<div class="text-[10px] text-slate-400">بحث ذكي موحّد (يشمل الكلمات المرتبطة تلقائياً)</div>` : ''}
+              </div>
+              <span class="shrink-0 text-[10px] font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full text-slate-600 dark:text-slate-300">${matches.length} حركة</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-center">
+              <div class="p-2 rounded-lg bg-brand-50 dark:bg-brand-950/40">
+                <div class="text-[10px] text-slate-500 dark:text-slate-400">إجمالي المصروف</div>
+                <div class="text-sm font-black text-brand-700 dark:text-teal-300">${fmt(total)} ج</div>
+              </div>
+              <div class="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40">
+                <div class="text-[10px] text-slate-500 dark:text-slate-400">من إجمالي المرتب</div>
+                <div class="text-sm font-black text-amber-700 dark:text-amber-300">${pSal}%</div>
+              </div>
+              <div class="p-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/40">
+                <div class="text-[10px] text-slate-500 dark:text-slate-400">من المصروفات</div>
+                <div class="text-sm font-black text-indigo-700 dark:text-indigo-300">${pSp}%</div>
+              </div>
+            </div>
+            ${matches.length > 0 ? `
+              <div class="flex items-center justify-between text-[11px] font-bold pt-1 border-t border-slate-100 dark:border-slate-800">
+                <span class="text-sky-600">${escapeHtml(state.users.mahmoud.name)}: ${fmt(mTot)} ج</span>
+                <span class="text-pink-600">${escapeHtml(state.users.nora.name)}: ${fmt(nTot)} ج</span>
+              </div>
+              <details class="text-[11px]">
+                <summary class="font-bold text-brand-700 dark:text-teal-400 cursor-pointer">عرض تفاصيل الحركات (${matches.length})</summary>
+                <div class="mt-1.5 divide-y divide-slate-100 dark:divide-slate-800 max-h-40 overflow-y-auto">
+                  ${matches.map(m => `
+                    <div class="py-1.5 flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="font-bold truncate">${escapeHtml(m.itemName)}</div>
+                        <div class="text-[10px] text-slate-400">${escapeHtml(m.date)} • ${escapeHtml(state.users[m.userId]?.name || '')}</div>
+                      </div>
+                      <span class="font-black shrink-0">${fmt(m.amount)} ج</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </details>
+            ` : `<div class="text-center text-xs text-slate-400 py-2">لا توجد مصروفات مطابقة في ${escapeHtml(month.label)}</div>`}
+          </div>
+        `;
+      }
 
       let rows = typeFilteredBudgets.filter(b => selSet.has(b.id)).map(b => {
         const planned = Number(b.planned) || 0;
@@ -2531,7 +2676,7 @@
         const remaining = planned - spent;
         const pct = planned > 0 ? Math.round((spent / planned) * 100) : (spent > 0 ? 100 : 0);
         const shareOfTotal = totalMonthSpent > 0 ? Math.round((spent / totalMonthSpent) * 100) : 0;
-        const pctSalary = totalMonthIncome > 0 ? Math.round((spent / totalMonthIncome) * 1000) / 10 : 0;
+        const pctSalary = pctOfInc(spent);
         return { ...b, planned, spent, count, remaining, pct, shareOfTotal, pctSalary };
       });
 
@@ -2545,7 +2690,7 @@
       const selRemSum = selPlannedSum - selSpentSum;
       const selPct = selPlannedSum > 0 ? Math.round((selSpentSum / selPlannedSum) * 100) : 0;
 
-      // Day-by-Day Analysis (Day 1, Day 2, Day 3...)
+      // Day-by-Day Analysis
       const [yStr, mStr] = (month.key || '2026-12').split('-');
       const daysInMonth = new Date(Number(yStr), Number(mStr), 0).getDate() || 30;
       const dailyList = [];
@@ -2555,7 +2700,7 @@
         const total = dayExps.reduce((s, e) => s + (Number(e.amount) || 0), 0);
         const mTotal = dayExps.filter(e => e.userId === 'mahmoud').reduce((s, e) => s + (Number(e.amount) || 0), 0);
         const nTotal = dayExps.filter(e => e.userId === 'nora').reduce((s, e) => s + (Number(e.amount) || 0), 0);
-        dailyList.push({ day: d, dateStr, total, mTotal, nTotal, count: dayExps.length, items: dayExps });
+        dailyList.push({ day: d, dateStr, total, mTotal, nTotal, count: dayExps.length });
       }
       const activeDays = dailyList.filter(x => x.total > 0);
       const maxDay = activeDays.length > 0 ? [...activeDays].sort((a, b) => b.total - a.total)[0] : null;
@@ -2563,87 +2708,78 @@
       const shownDays = analyticsState.showEmptyDays ? dailyList : activeDays;
 
       container.innerHTML = `
-        <!-- Top Header -->
         <section class="flex items-center justify-between">
           <div>
-            <h2 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-1.5">📊 التحليل الديناميكي والمقارنة</h2>
-            <p class="text-[11px] text-slate-500 dark:text-slate-400">نسب الصرف لكل قسم ومصروفات الشهر يوم بيوم</p>
+            <h2 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-1.5">📊 التحليل الشامل للراتب والأقسام</h2>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400">كل جنيه مصروف ونسبته الدقيقة من إجمالي المرتب</p>
           </div>
           <button type="button" id="btnAnaBack" class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200">رجوع</button>
         </section>
 
-        <!-- INSTANT KEYWORD & SUBCATEGORY ANALYZER (% of Total Salary) -->
-        <section class="bg-gradient-to-br from-teal-700 via-brand-800 to-slate-900 text-white rounded-2xl p-3.5 shadow-md space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-black flex items-center gap-1.5">🔍 حلل أي كلمة أو تصنيف فرعي</h3>
-              <p class="text-[10px] text-teal-100/90">اعرف صرفت كام بالظبط ونسبته من إجمالي المرتب (${fmt(totalMonthIncome)} ج)</p>
+        <!-- EXACT 100% SALARY BREAKDOWN CARD (No Discrepancy!) -->
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-slate-800 dark:text-slate-100">💵 تحليل إجمالي المرتب (${escapeHtml(month.label)})</h3>
+            <span class="text-xs font-black text-brand-700 dark:text-teal-300">${fmt(totalMonthIncome)} ج (100%)</span>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 text-center text-[10px] font-bold">
+            <div class="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-200">
+              <div>ثابتة</div>
+              <div class="text-xs font-black mt-0.5">${fmt(fixedActual)}</div>
+              <div class="text-[9px] opacity-80">${pctOfInc(fixedActual)}%</div>
             </div>
-            ${kwRaw ? `<button type="button" id="btnClearAnaKw" class="text-[10px] font-bold bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg">مسح</button>` : ''}
+            <div class="p-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200">
+              <div>متغيرة</div>
+              <div class="text-xs font-black mt-0.5">${fmt(varActual)}</div>
+              <div class="text-[9px] opacity-80">${pctOfInc(varActual)}%</div>
+            </div>
+            <div class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200">
+              <div>من الراتب</div>
+              <div class="text-xs font-black mt-0.5">${fmt(directSalarySpent)}</div>
+              <div class="text-[9px] opacity-80">${pctOfInc(directSalarySpent)}%</div>
+            </div>
+            <div class="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200">
+              <div>${monthRemaining >= 0 ? 'المتبقي' : 'عجز'}</div>
+              <div class="text-xs font-black mt-0.5">${fmt(Math.abs(monthRemaining))}</div>
+              <div class="text-[9px] opacity-80">${pctOfInc(Math.abs(monthRemaining))}%</div>
+            </div>
           </div>
-
-          <div class="relative">
-            <i data-lucide="search" class="w-4 h-4 text-teal-200 absolute right-3 top-2.5"></i>
-            <input id="anaKeywordInput" type="text" value="${escapeHtml(kwRaw)}" placeholder="اكتب أي كلمة: سناكس، فول، مواصلات، توكتوك، بانيه..." class="w-full pr-9 pl-3 py-2 text-xs bg-white/15 placeholder:text-teal-100/70 text-white border border-white/25 rounded-xl font-bold focus:outline-none focus:bg-white/20" />
-          </div>
-
-          <!-- Subcategory Quick Picker Dropdown -->
-          <select id="anaSubQuickDrop" class="w-full px-2.5 py-2 text-xs bg-slate-900/70 text-white border border-white/20 rounded-xl font-bold">
-            <option value="">📂 أو اختر تصنيف فرعي (Subcategory) جاهز للتحليل...</option>
-            ${allKnownSubs.map(sub => `<option value="${escapeHtml(sub.value)}" ${kwRaw === sub.value ? 'selected' : ''}>${escapeHtml(sub.label)}</option>`).join('')}
-          </select>
-
-          <!-- Quick Keyword Chips -->
-          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-            ${quickKeywords.map(q => `<button type="button" data-qkw="${escapeHtml(q)}" class="ana-qkw-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold transition ${kwRaw === q ? 'bg-amber-400 text-slate-950' : 'bg-white/15 text-teal-50 hover:bg-white/25'}">${escapeHtml(q)}</button>`).join('')}
-          </div>
-
-          <!-- Live Keyword Result Box -->
-          ${kwRaw ? `
-            <div class="bg-white dark:bg-slate-900 text-slate-900 dark:text-white rounded-xl p-3 space-y-2 shadow-inner">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-extrabold text-brand-800 dark:text-teal-300">نتائج البحث عن: "${escapeHtml(kwRaw)}"</span>
-                <span class="text-[10px] font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full text-slate-600 dark:text-slate-300">${kwMatches.length} حركة</span>
-              </div>
-              <div class="grid grid-cols-3 gap-1.5 text-center">
-                <div class="p-2 rounded-lg bg-brand-50 dark:bg-brand-950/40">
-                  <div class="text-[10px] text-slate-500 dark:text-slate-400">إجمالي المصروف</div>
-                  <div class="text-sm font-black text-brand-700 dark:text-teal-300">${fmt(kwTotal)} ج</div>
-                </div>
-                <div class="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/40">
-                  <div class="text-[10px] text-slate-500 dark:text-slate-400">من إجمالي المرتب</div>
-                  <div class="text-sm font-black text-amber-700 dark:text-amber-300">${kwPctSalary}%</div>
-                </div>
-                <div class="p-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/40">
-                  <div class="text-[10px] text-slate-500 dark:text-slate-400">من المصروفات</div>
-                  <div class="text-sm font-black text-indigo-700 dark:text-indigo-300">${kwPctSpent}%</div>
-                </div>
-              </div>
-              ${kwMatches.length > 0 ? `
-                <div class="flex items-center justify-between text-[11px] font-bold pt-1 border-t border-slate-100 dark:border-slate-800">
-                  <span class="text-sky-600">${escapeHtml(state.users.mahmoud.name)}: ${fmt(kwMahmoud)} ج</span>
-                  <span class="text-pink-600">${escapeHtml(state.users.nora.name)}: ${fmt(kwNora)} ج</span>
-                </div>
-                <details class="text-[11px]">
-                  <summary class="font-bold text-brand-700 dark:text-teal-400 cursor-pointer">عرض تفاصيل الحركات (${kwMatches.length})</summary>
-                  <div class="mt-1.5 divide-y divide-slate-100 dark:divide-slate-800 max-h-40 overflow-y-auto">
-                    ${kwMatches.map(m => `
-                      <div class="py-1.5 flex items-center justify-between gap-2">
-                        <div class="min-w-0">
-                          <div class="font-bold truncate">${escapeHtml(m.itemName)}</div>
-                          <div class="text-[10px] text-slate-400">${escapeHtml(m.date)} • ${escapeHtml(state.users[m.userId]?.name || '')}</div>
-                        </div>
-                        <span class="font-black shrink-0">${fmt(m.amount)} ج</span>
-                      </div>
-                    `).join('')}
-                  </div>
-                </details>
-              ` : `<div class="text-center text-xs text-slate-400 py-2">مفيش مصروفات مسجلة بالكلمة دي في ${escapeHtml(month.label)}</div>`}
+          ${prevMonth ? `
+            <div class="text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900 flex items-center justify-between">
+              <span class="text-slate-500">مقارنة بـ ${escapeHtml(prevMonth.label)} (${fmt(prevSpent)} ج):</span>
+              <span class="${momDiff <= 0 ? 'text-emerald-600' : 'text-rose-600'}">${momDiff <= 0 ? '↓ أقل بـ ' : '↑ أعلى بـ '}${fmt(Math.abs(momDiff))} ج (${Math.abs(momPct)}%)</span>
             </div>
           ` : ''}
         </section>
 
-        <!-- Dynamic Filter Controls (Dropdowns + User + Sort + Section Checkboxes) -->
+        <!-- INSTANT KEYWORD & SUBCATEGORY ANALYZER (Zero-Lag Live DOM Update) -->
+        <section class="bg-gradient-to-br from-teal-700 via-brand-800 to-slate-900 text-white rounded-2xl p-3.5 shadow-md space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-black flex items-center gap-1.5">🔍 حلل أي كلمة أو تصنيف فرعي</h3>
+              <p class="text-[10px] text-teal-100/90">بحث ذكي موحّد (شيبسي = سناكس، مواصلات = توكتوك وميكروباص...)</p>
+            </div>
+            <button type="button" id="btnClearAnaKw" class="${analyticsState.keyword ? '' : 'hidden'} text-[10px] font-bold bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg">مسح</button>
+          </div>
+
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-teal-200 absolute right-3 top-2.5"></i>
+            <input id="anaKeywordInput" type="text" value="${escapeHtml(analyticsState.keyword)}" placeholder="اكتب أي كلمة: شيبسي وسناكس، فول، مواصلات، بانيه..." class="w-full pr-9 pl-3 py-2 text-xs bg-white/15 placeholder:text-teal-100/70 text-white border border-white/25 rounded-xl font-bold focus:outline-none focus:bg-white/20" />
+          </div>
+
+          <select id="anaSubQuickDrop" class="w-full px-2.5 py-2 text-xs bg-slate-900/70 text-white border border-white/20 rounded-xl font-bold">
+            <option value="">📂 أو اختر تصنيف فرعي (Subcategory) جاهز للتحليل...</option>
+            ${allKnownSubs.map(sub => `<option value="${escapeHtml(sub.value)}" ${analyticsState.keyword === sub.value ? 'selected' : ''}>${escapeHtml(sub.label)}</option>`).join('')}
+          </select>
+
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            ${quickKeywords.map(q => `<button type="button" data-qkw="${escapeHtml(q)}" class="ana-qkw-btn shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold transition ${analyticsState.keyword === q ? 'bg-amber-400 text-slate-950' : 'bg-white/15 text-teal-50 hover:bg-white/25'}">${escapeHtml(q)}</button>`).join('')}
+          </div>
+
+          <div id="anaKeywordResultBox">${computeKeywordHtml(analyticsState.keyword)}</div>
+        </section>
+
+        <!-- Dynamic Filter Controls -->
         <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
           <div class="grid grid-cols-2 gap-2">
             <div>
@@ -2676,7 +2812,6 @@
             </select>
           </div>
 
-          <!-- Interactive Checkboxes to Compare Specific Sections -->
           <details class="bg-slate-50 dark:bg-slate-900/60 rounded-xl p-2.5 border border-slate-200 dark:border-slate-700">
             <summary class="text-xs font-extrabold text-indigo-700 dark:text-indigo-300 cursor-pointer flex items-center justify-between">
               <span>☑️ اختيار أقسام محددة للمقارنة (${rows.length} من ${typeFilteredBudgets.length})</span>
@@ -2702,12 +2837,12 @@
         <!-- Summary KPI Cards for Selected Sections -->
         <section class="grid grid-cols-2 gap-2">
           <div class="bg-gradient-to-br from-indigo-600 to-indigo-800 text-white rounded-2xl p-3 shadow-sm">
-            <div class="text-[10px] text-indigo-100">إجمالي المخصص للأقسام المختارة</div>
+            <div class="text-[10px] text-indigo-100">مخصص الأقسام المختارة</div>
             <div class="text-lg font-black mt-0.5">${fmt(selPlannedSum)} <span class="text-xs font-semibold">ج</span></div>
             <div class="text-[10px] text-indigo-200 mt-0.5">نسبة الاستهلاك: <strong>${selPct}%</strong></div>
           </div>
           <div class="bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200 dark:border-slate-700 shadow-sm">
-            <div class="text-[10px] text-slate-500">المصروف الفعلي / المتبقي</div>
+            <div class="text-[10px] text-slate-500">المصروف / المتبقي منها</div>
             <div class="text-lg font-black text-amber-600 dark:text-amber-400 mt-0.5">${fmt(selSpentSum)} <span class="text-xs font-semibold">ج</span></div>
             <div class="text-[10px] font-bold mt-0.5 ${selRemSum >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${selRemSum >= 0 ? ('متبقي: ' + fmt(selRemSum)) : ('تجاوز: ' + fmt(Math.abs(selRemSum)))} ج</div>
           </div>
@@ -2719,17 +2854,12 @@
             <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">مقارنة الأقسام (المخصص vs الفعلي)</h3>
             <span class="text-[10px] text-slate-400 font-bold">أعلى 8 أقسام</span>
           </div>
-          <div class="relative h-60">
-            <canvas id="anaComparisonChart"></canvas>
-          </div>
+          <div class="relative h-60"><canvas id="anaComparisonChart"></canvas></div>
         </section>
 
         <!-- Detailed Per-Section Breakdown Cards -->
         <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">تفاصيل ونسب كل قسم (${rows.length})</h3>
-            ${directSalarySpent > 0 ? `<span class="text-[10px] font-bold bg-amber-50 text-amber-700 px-2 py-0.5 rounded-full">من الراتب: ${fmt(directSalarySpent)} ج</span>` : ''}
-          </div>
+          <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">تفاصيل ونسب كل قسم (${rows.length})</h3>
           ${rows.length === 0 ? `<div class="text-center py-6 text-xs text-slate-400">اختر قسماً واحداً على الأقل من الفلتر فوق</div>` : rows.map(r => {
             const cat = getCatById(r.catId);
             const barClr = r.spent > r.planned && r.planned > 0 ? 'bg-rose-500' : r.pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500';
@@ -2750,30 +2880,21 @@
                   <div class="h-full ${barClr} rounded-full" style="width:${Math.min(100, r.pct)}%"></div>
                 </div>
                 <div class="grid grid-cols-3 gap-1 text-center text-[10px] font-bold pt-0.5">
-                  <div class="bg-white dark:bg-slate-800 rounded-lg py-1 px-1.5 border border-slate-100 dark:border-slate-700">
-                    <div class="text-slate-400">المخصص</div>
-                    <div class="text-slate-800 dark:text-slate-100">${fmt(r.planned)} ج</div>
-                  </div>
-                  <div class="bg-white dark:bg-slate-800 rounded-lg py-1 px-1.5 border border-slate-100 dark:border-slate-700">
-                    <div class="text-slate-400">المصروف</div>
-                    <div class="text-amber-600 dark:text-amber-400">${fmt(r.spent)} ج</div>
-                  </div>
-                  <div class="bg-white dark:bg-slate-800 rounded-lg py-1 px-1.5 border border-slate-100 dark:border-slate-700">
-                    <div class="text-slate-400">${r.remaining >= 0 ? 'المتبقي' : 'التجاوز'}</div>
-                    <div class="${r.remaining >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmt(Math.abs(r.remaining))} ج</div>
-                  </div>
+                  <div class="bg-white dark:bg-slate-800 rounded-lg py-1 px-1.5 border border-slate-100 dark:border-slate-700"><div class="text-slate-400">المخصص</div><div class="text-slate-800 dark:text-slate-100">${fmt(r.planned)} ج</div></div>
+                  <div class="bg-white dark:bg-slate-800 rounded-lg py-1 px-1.5 border border-slate-100 dark:border-slate-700"><div class="text-slate-400">المصروف</div><div class="text-amber-600 dark:text-amber-400">${fmt(r.spent)} ج</div></div>
+                  <div class="bg-white dark:bg-slate-800 rounded-lg py-1 px-1.5 border border-slate-100 dark:border-slate-700"><div class="text-slate-400">${r.remaining >= 0 ? 'المتبقي' : 'التجاوز'}</div><div class="${r.remaining >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${fmt(Math.abs(r.remaining))} ج</div></div>
                 </div>
               </div>
             `;
           }).join('')}
         </section>
 
-        <!-- All Subcategories Breakdown Card (تحليل كل التصنيفات الفرعية ونسبتها من المرتب) -->
+        <!-- All Subcategories Breakdown -->
         <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
           <div class="flex items-center justify-between">
             <div>
               <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">📂 تحليل التصنيفات الفرعية (Subcategories)</h3>
-              <div class="text-[10px] text-slate-400">اضغط على أي تصنيف فرعي لعرض تفاصيله فوق</div>
+              <div class="text-[10px] text-slate-400">اضغط على أي تصنيف لعرض تفاصيله ونسبته من المرتب</div>
             </div>
             <span class="text-[11px] font-bold text-brand-700 dark:text-teal-400">${subRows.length} تصنيف</span>
           </div>
@@ -2803,24 +2924,17 @@
           `}
         </section>
 
-        <!-- Daily Spending Timeline (اليوم الأول، اليوم الثاني، اليوم الثالث...) -->
+        <!-- Daily Spending Timeline -->
         <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">مصروفات الشهر يوم بيوم</h3>
-              <div class="text-[10px] text-slate-400">متوسط يوم الصرف: <strong>${fmt(avgDaily)} ج</strong> ${maxDay ? `• أعلى يوم: اليوم ${maxDay.day} (${fmt(maxDay.total)} ج)` : ''}</div>
-            </div>
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">مصروفات الشهر يوم بيوم</h3>
+            <div class="text-[10px] text-slate-400">متوسط يوم الصرف: <strong>${fmt(avgDaily)} ج</strong> ${maxDay ? `• أعلى يوم: اليوم ${maxDay.day} (${fmt(maxDay.total)} ج)` : ''}</div>
           </div>
-
-          <div class="relative h-48">
-            <canvas id="anaDailyChart"></canvas>
-          </div>
-
+          <div class="relative h-48"><canvas id="anaDailyChart"></canvas></div>
           <label class="flex items-center gap-2 text-xs font-bold text-slate-600 dark:text-slate-300 cursor-pointer">
             <input id="anaShowEmptyDays" type="checkbox" class="accent-indigo-600 w-4 h-4" ${analyticsState.showEmptyDays ? 'checked' : ''} />
             <span>إظهار كل أيام الشهر (حتى الأيام التي بها 0 جنيه)</span>
           </label>
-
           <div class="divide-y divide-slate-100 dark:divide-slate-700 max-h-80 overflow-y-auto">
             ${shownDays.length === 0 ? `<div class="text-center py-5 text-xs text-slate-400">لا توجد مصروفات مسجلة في هذا الشهر بعد</div>` : shownDays.map(d => `
               <div class="py-2 flex items-center justify-between gap-2">
@@ -2839,36 +2953,35 @@
         </section>
       `;
 
-      document.getElementById('btnAnaBack').addEventListener('click', () => { activeTab = 'budget'; renderAll(); });
+      // Instant zero-lag keyword update (never destroys charts or keyboard focus!)
       const kwInp = document.getElementById('anaKeywordInput');
-      if (kwInp) {
-        kwInp.addEventListener('input', ev => {
-          analyticsState.keyword = ev.target.value;
-          renderAll();
-          const el = document.getElementById('anaKeywordInput');
-          if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
-        });
-      }
+      const kwResBox = document.getElementById('anaKeywordResultBox');
       const clrKw = document.getElementById('btnClearAnaKw');
-      if (clrKw) clrKw.addEventListener('click', () => { analyticsState.keyword = ''; renderAll(); });
-      const subDrop = document.getElementById('anaSubQuickDrop');
-      if (subDrop) subDrop.addEventListener('change', ev => { analyticsState.keyword = ev.target.value; renderAll(); });
+      function updateKeywordLive(val) {
+        analyticsState.keyword = val;
+        kwResBox.innerHTML = computeKeywordHtml(val);
+        clrKw.classList.toggle('hidden', !val.trim());
+      }
+      kwInp.addEventListener('input', ev => updateKeywordLive(ev.target.value));
+      clrKw.addEventListener('click', () => { kwInp.value = ''; document.getElementById('anaSubQuickDrop').value = ''; updateKeywordLive(''); });
+      document.getElementById('anaSubQuickDrop').addEventListener('change', ev => { kwInp.value = ev.target.value; updateKeywordLive(ev.target.value); });
       container.querySelectorAll('.ana-qkw-btn').forEach(btn => {
-        btn.addEventListener('click', () => { analyticsState.keyword = btn.dataset.qkw; renderAll(); });
+        btn.addEventListener('click', () => { kwInp.value = btn.dataset.qkw; updateKeywordLive(btn.dataset.qkw); });
       });
       container.querySelectorAll('.pick-subkw-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          analyticsState.keyword = btn.dataset.pickSubkw;
-          renderAll();
+          kwInp.value = btn.dataset.pickSubkw;
+          updateKeywordLive(btn.dataset.pickSubkw);
           window.scrollTo({ top: 0, behavior: 'smooth' });
         });
       });
+
+      document.getElementById('btnAnaBack').addEventListener('click', () => { activeTab = 'budget'; renderAll(); });
       document.getElementById('anaMonthDrop').addEventListener('change', ev => { analyticsState.monthKey = ev.target.value; analyticsState.selectedBudgetIds = null; renderAll(); });
       document.getElementById('anaSortDrop').addEventListener('change', ev => { analyticsState.sortBy = ev.target.value; renderAll(); });
       document.getElementById('anaUserDrop').addEventListener('change', ev => { analyticsState.user = ev.target.value; renderAll(); });
       document.getElementById('anaTypeDrop').addEventListener('change', ev => { analyticsState.type = ev.target.value; renderAll(); });
       document.getElementById('anaShowEmptyDays').addEventListener('change', ev => { analyticsState.showEmptyDays = ev.target.checked; renderAll(); });
-
       document.getElementById('btnAnaSelAll').addEventListener('click', () => { analyticsState.selectedBudgetIds = allBudgets.map(b => b.id); renderAll(); });
       document.getElementById('btnAnaSelNone').addEventListener('click', () => { analyticsState.selectedBudgetIds = []; renderAll(); });
       container.querySelectorAll('.ana-bud-chk').forEach(chk => {
@@ -2883,7 +2996,6 @@
       const textColor = state.darkMode ? '#cbd5e1' : '#334155';
       const gridColor = state.darkMode ? '#334155' : '#f1f5f9';
 
-      // Comparison Chart
       const compCtx = document.getElementById('anaComparisonChart');
       if (compCtx && window.Chart) {
         const top8 = rows.slice(0, 8);
@@ -2899,15 +3011,11 @@
           options: {
             responsive: true, maintainAspectRatio: false,
             plugins: { legend: { position: 'bottom', rtl: true, labels: { color: textColor, font: { family: 'Cairo', size: 11 }, boxWidth: 10 } } },
-            scales: {
-              x: { ticks: { color: textColor, font: { family: 'Cairo', size: 10 } }, grid: { display: false } },
-              y: { ticks: { color: textColor, font: { family: 'Cairo', size: 10 } }, grid: { color: gridColor } }
-            }
+            scales: { x: { ticks: { color: textColor, font: { family: 'Cairo', size: 10 } }, grid: { display: false } }, y: { ticks: { color: textColor, font: { family: 'Cairo', size: 10 } }, grid: { color: gridColor } } }
           }
         });
       }
 
-      // Daily Chart
       const dayCtx = document.getElementById('anaDailyChart');
       if (dayCtx && window.Chart) {
         chartInstances.anaDaily = new Chart(dayCtx, {
@@ -2919,10 +3027,7 @@
           options: {
             responsive: true, maintainAspectRatio: false,
             plugins: { legend: { display: false } },
-            scales: {
-              x: { ticks: { color: textColor, font: { family: 'Cairo', size: 9 } }, grid: { display: false } },
-              y: { ticks: { color: textColor, font: { family: 'Cairo', size: 10 } }, grid: { color: gridColor } }
-            }
+            scales: { x: { ticks: { color: textColor, font: { family: 'Cairo', size: 9 } }, grid: { display: false } }, y: { ticks: { color: textColor, font: { family: 'Cairo', size: 10 } }, grid: { color: gridColor } } }
           }
         });
       }
@@ -2974,12 +3079,15 @@
       const emergDed = calcState.emergency5 ? Math.round(salary * 0.05) : 0;
       const netAfterCommitments = salary - fixedDed - debtDed - emergDed;
 
-      const amtEss = Math.round((salary * pEss) / 100);
-      const amtVar = Math.round((salary * pVar) / 100);
-      const amtSav = Math.max(0, salary - amtEss - amtVar);
+      // Apply percentages to the actual distributable base (netAfterCommitments when deductions are checked, else full salary)
+      const hasDeductions = (fixedDed + debtDed + emergDed) > 0;
+      const distBase = hasDeductions ? Math.max(0, netAfterCommitments) : salary;
+      const amtEss = Math.round((distBase * pEss) / 100);
+      const amtVar = Math.round((distBase * pVar) / 100);
+      const amtSav = Math.max(0, distBase - amtEss - amtVar);
 
       const safeDaily = netAfterCommitments > 0 ? Math.floor(netAfterCommitments / 30) : 0;
-      const safeWeekly = netAfterCommitments > 0 ? Math.floor(netAfterCommitments / 4.3) : 0;
+      const safeWeekly = safeDaily * 7;
 
       // Financial Health Assessment
       const commitRatio = salary > 0 ? Math.round(((fixedDed + debtDed) / salary) * 100) : 0;
@@ -3098,7 +3206,10 @@
           <!-- Financial Health Badge -->
           <div class="p-2.5 rounded-xl border text-xs font-extrabold text-center ${healthBg}">${healthLabel}</div>
 
-          <!-- Smart Output Cards -->
+          <!-- Smart Output Cards (Clearly reflects Net after Checked Deductions) -->
+          <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+            ${hasDeductions ? `توزيع الصافي المتبقي (${fmt(distBase)} ج) بعد خصم ${fmt(fixedDed + debtDed + emergDed)} ج:` : `توزيع إجمالي المرتب (${fmt(salary)} ج):`}
+          </div>
           <div class="grid grid-cols-3 gap-2 text-center">
             <div class="p-2.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100 dark:border-indigo-900">
               <div class="text-[10px] font-bold text-indigo-700 dark:text-indigo-300">أساسيات (${pEss}%)</div>
@@ -3558,6 +3669,103 @@
         closeModal();
         renderAll();
         showToast(`تم تسجيل "${shopItem.name}" (${fmt(amt)} ج) في المصروفات`);
+      });
+    }
+
+    // --- SAVINGS GOALS MODAL (حصالة البيت وأهداف الادخار) ---
+    function openSavingsModal() {
+      const goals = state.savingsGoals || [];
+      showModal(`
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 dark:text-white">🏦 حصالة البيت وأهداف الادخار</h3>
+            <p class="text-[11px] text-slate-400">حدد أهدافكم (طوارئ، مصيف، لبس عيد...) وتابعوا التوفير معاً</p>
+          </div>
+          <button type="button" id="closeSavModal" class="p-1.5 rounded-full bg-slate-100 dark:bg-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+
+        <details class="mb-3 bg-emerald-50/70 dark:bg-slate-900/60 p-3 rounded-xl border border-emerald-200 dark:border-slate-700">
+          <summary class="text-xs font-extrabold text-emerald-800 dark:text-emerald-300 cursor-pointer">+ إضافة هدف ادخار جديد</summary>
+          <div class="mt-2.5 space-y-2">
+            <input id="newGoalName" type="text" placeholder="اسم الهدف (مثال: صندوق الطوارئ، مصيف الصيف...)" class="w-full px-3 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="newGoalTarget" type="number" inputmode="decimal" placeholder="المبلغ المطلوب (ج)" class="px-3 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold" />
+              <input id="newGoalSaved" type="number" inputmode="decimal" placeholder="المتوفر حالياً (اختياري)" class="px-3 py-2 text-xs bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold" />
+            </div>
+            <button type="button" id="btnAddGoal" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">حفظ الهدف</button>
+          </div>
+        </details>
+
+        <div class="space-y-2.5 max-h-[55vh] overflow-y-auto">
+          ${goals.length === 0 ? `<div class="text-center py-6 text-xs text-slate-400">لا توجد أهداف ادخار بعد — أضف أول هدف للبيت من فوق 🏦</div>` : goals.map(g => {
+            const pct = g.target > 0 ? Math.min(100, Math.round(((Number(g.saved) || 0) / Number(g.target)) * 100)) : 0;
+            const rem = Math.max(0, (Number(g.target) || 0) - (Number(g.saved) || 0));
+            return `
+              <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100">${escapeHtml(g.name)}</div>
+                    <div class="text-[10px] text-slate-400">متبقي للهدف: ${fmt(rem)} ج</div>
+                  </div>
+                  <span class="text-xs font-black text-emerald-700 dark:text-emerald-400">${pct}%</span>
+                </div>
+                <div class="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+                  <div class="h-full bg-emerald-500 rounded-full" style="width:${pct}%"></div>
+                </div>
+                <div class="flex items-center justify-between text-[11px] font-bold">
+                  <span class="text-emerald-700 dark:text-emerald-400">المحوّش: ${fmt(g.saved)} ج</span>
+                  <span class="text-slate-500">الهدف: ${fmt(g.target)} ج</span>
+                </div>
+                <div class="flex gap-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-700">
+                  <input type="number" inputmode="decimal" data-dep-inp="${escapeHtml(g.id)}" placeholder="مبلغ الإيداع (ج)" class="flex-1 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-bold" />
+                  <button type="button" data-dep-btn="${escapeHtml(g.id)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold">+ إيداع</button>
+                  <button type="button" data-del-goal="${escapeHtml(g.id)}" class="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `);
+
+      document.getElementById('closeSavModal').addEventListener('click', closeModal);
+      document.getElementById('btnAddGoal').addEventListener('click', () => {
+        const name = document.getElementById('newGoalName').value.trim();
+        const target = Number(document.getElementById('newGoalTarget').value);
+        const saved = Number(document.getElementById('newGoalSaved').value) || 0;
+        if (!name || !target || target <= 0) { showToast('أدخل اسم الهدف والمبلغ المطلوب', 'error'); return; }
+        state.savingsGoals.unshift({ id: 'goal_' + Date.now(), name, target, saved, userId: state.activeUserId, updatedAt: new Date().toISOString() });
+        logActivity(`أنشأ هدف ادخار "${name}" بقيمة ${fmt(target)} ج`);
+        saveState();
+        renderAll();
+        openSavingsModal();
+        showToast('تمت إضافة هدف الادخار');
+      });
+      document.querySelectorAll('[data-dep-btn]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const gid = btn.dataset.depBtn;
+          const inp = document.querySelector(`[data-dep-inp="${gid}"]`);
+          const amt = Number(inp && inp.value);
+          if (!amt || amt <= 0) { showToast('أدخل مبلغ الإيداع', 'error'); return; }
+          const g = state.savingsGoals.find(x => x.id === gid);
+          if (!g) return;
+          g.saved = (Number(g.saved) || 0) + amt;
+          g.updatedAt = new Date().toISOString();
+          logActivity(`أودع ${fmt(amt)} ج في هدف "${g.name}"`);
+          saveState();
+          renderAll();
+          openSavingsModal();
+          showToast(`تم إيداع ${fmt(amt)} ج في "${g.name}" 🎉`);
+        });
+      });
+      document.querySelectorAll('[data-del-goal]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const gid = btn.dataset.delGoal;
+          state.savingsGoals = state.savingsGoals.filter(x => x.id !== gid);
+          state.deletedIds.push(gid);
+          saveState();
+          renderAll();
+          openSavingsModal();
+        });
       });
     }
 
