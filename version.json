@@ -1,5 +1,5 @@
 {
-  "version": "3.6.0",
-  "build": "20261204",
-  "notes": "Upgraded V3.5.0 with integer-piaster math, strict Arabic search, safe arithmetic parser, PIN lockout, Cairo timezone & non-disruptive sync"
+  "version": "3.7.0",
+  "build": "20261214",
+  "notes": "V3.7 Pro: Comprehensive Monthly Summary page, Decision Advisor, Per-Budget spending breakdown with drill-down, month-end forecast & MoM comparison"
 }
