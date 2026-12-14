@@ -13,7 +13,7 @@
   <title>بيتنا — تطبيق ميزانية الأسرة (محمود ونورا)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -32,33 +32,78 @@
   </script>
   <style>
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+    :root {
+      --ft-deep-teal: #064E48;
+      --ft-teal: #0F766E;
+      --ft-mint: #14B8A6;
+      --ft-light-mint: #CCFBF1;
+      --ft-bg: #F5F7F9;
+      --ft-surface: #FFFFFF;
+      --ft-text: #102A2A;
+      --ft-muted: #64748B;
+      --ft-border: #E2E8F0;
+      --ft-income: #16A34A;
+      --ft-expense: #E05260;
+      --ft-savings: #2563EB;
+      --ft-debt: #EA580C;
+    }
+    html.dark {
+      --ft-bg: #0B1220;
+      --ft-surface: #111C2D;
+      --ft-elevated: #182538;
+      --ft-text: #F8FAFC;
+      --ft-muted: #94A3B8;
+      --ft-border: #1E293B;
+    }
     body {
-      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
-      background: #F3F6F4;
-      color: #0f172a;
+      font-family: 'IBM Plex Sans Arabic', 'Cairo', system-ui, -apple-system, sans-serif;
+      background: var(--ft-bg);
+      color: var(--ft-text);
       margin: 0;
       overflow-x: hidden;
       font-variant-numeric: tabular-nums;
     }
-    html.dark body { background: #020617; color: #f1f5f9; }
     .app-shell {
       max-width: 480px;
       min-height: 100vh;
       margin: 0 auto;
-      background: #F3F6F4;
+      background: var(--ft-bg);
       position: relative;
-      box-shadow: 0 20px 60px rgba(15, 23, 42, 0.12);
       padding-bottom: 96px;
       transition: max-width 0.2s ease;
     }
+    .ft-card {
+      background: var(--ft-surface);
+      border: 1px solid var(--ft-border);
+      border-radius: 20px;
+      box-shadow: 0 2px 10px rgba(16, 42, 42, 0.04);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    html.dark .ft-card {
+      background: var(--ft-surface);
+      border-color: var(--ft-border);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
+    }
+    .desktop-sidebar { display: none; }
     @media (min-width: 768px) {
-      .app-shell { max-width: 1140px; padding-left: 16px; padding-right: 16px; }
+      .app-shell { max-width: 1140px; padding-left: 18px; padding-right: 18px; }
       .desktop-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
-      .bottom-nav { max-width: 640px; border-radius: 20px 20px 0 0; border: 1px solid rgba(15,23,42,0.08); }
+      .bottom-nav { max-width: 620px; border-radius: 22px 22px 0 0; border: 1px solid var(--ft-border); }
+    }
+    @media (min-width: 1024px) {
+      .app-shell { max-width: 1380px; display: grid; grid-template-columns: 256px 1fr; grid-template-rows: auto 1fr; gap: 0 20px; padding-bottom: 32px; }
+      #updateBanner { grid-column: 1 / -1; }
+      .app-header { grid-column: 2; border-radius: 0 0 22px 22px; }
+      .desktop-sidebar { display: flex; flex-direction: column; grid-column: 1; grid-row: 1 / span 2; position: sticky; top: 0; height: 100vh; background: var(--ft-surface); border-left: 1px solid var(--ft-border); padding: 16px 12px; overflow-y: auto; z-index: 35; }
+      #mainContent { grid-column: 2; padding-top: 18px; }
+      .bottom-nav { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
     .touch-target { min-height: 44px; min-width: 44px; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
-    html.dark .app-shell { background: #0f172a; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
+    html.dark .app-shell { background: var(--ft-bg); }
     @media (max-width: 480px) {
       body { background: #f8fafc; }
       html.dark body { background: #0f172a; }
@@ -258,7 +303,7 @@
         <input id="rememberLoginCheck" type="checkbox" checked class="w-4 h-4 accent-teal-400 rounded" />
         <span>تذكر دخولي على هذا الهاتف تلقائياً</span>
       </label>
-      <div class="text-center text-[10px] text-teal-200/70"><span id="loginVersionLabel">الإصدار 8.0.0 Pro</span> — بياناتكما محمية ومتزامنة لحظياً</div>
+      <div class="text-center text-[10px] text-teal-200/70"><span id="loginVersionLabel">الإصدار 8.5.0 FinTech</span> — بياناتكما محمية ومتزامنة لحظياً</div>
     </div>
   </div>
 
@@ -272,8 +317,26 @@
       <button type="button" id="btnApplyAppUpdate" class="px-3 py-1 rounded-lg bg-slate-950 text-white text-[11px] font-extrabold shrink-0">تحديث الآن</button>
     </div>
 
-    <!-- Top App Header (V6.2 Uncrowded Pro) -->
-    <header class="app-header sticky top-0 z-30 bg-gradient-to-l from-brand-700 to-brand-800 text-white px-4 pt-3 pb-2.5 shadow-md">
+    <!-- V8.5 Desktop Collapsible Sidebar (>= 1024px) -->
+    <aside id="desktopSidebar" class="desktop-sidebar">
+      <div class="flex items-center justify-between px-2 pb-4 border-b border-slate-200 dark:border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#064E48] to-[#0F766E] text-white flex items-center justify-center text-lg shadow-sm">🏠</div>
+          <div>
+            <div class="text-sm font-black text-slate-900 dark:text-white">بيتنا FinTech</div>
+            <div class="text-[10.5px] text-slate-500 dark:text-slate-400">إدارة مالية عائلية</div>
+          </div>
+        </div>
+      </div>
+      <div id="desktopSidebarNav" class="flex-1 py-3 space-y-1"></div>
+      <button type="button" id="btnDesktopAddExp" class="touch-target w-full py-2.5 px-3 rounded-2xl bg-gradient-to-l from-[#064E48] to-[#0F766E] text-white text-xs font-black shadow-md hover:opacity-95 transition flex items-center justify-center gap-1.5">
+        <i data-lucide="plus" class="w-4 h-4"></i>
+        <span>تسجيل حركة جديدة</span>
+      </button>
+    </aside>
+
+    <!-- Top App Header (V8.5 FinTech Smart Header) -->
+    <header class="app-header sticky top-0 z-30 bg-gradient-to-l from-[#064E48] to-[#0F766E] text-white px-4 pt-3 pb-2.5 shadow-md">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-lg shrink-0">🏠</div>
@@ -373,7 +436,7 @@
   <div id="toastContainer"></div>
 
   <script>
-    const APP_VERSION = '8.0.0';
+    const APP_VERSION = '8.5.0';
     const APP_SHARE_URL = 'https://mahmoudbakry133-ctrl.github.io/Mahmoud-Nora/';
     const DIRECT_SALARY_ID = '__direct_salary__';
     function toPiasters(v) { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) : 0; }
@@ -1989,7 +2052,50 @@
       const avatar = document.getElementById('activeUserAvatar');
       avatar.textContent = u.avatar;
       avatar.style.backgroundColor = u.color;
+      const hr = new Date().getHours();
+      const greet = hr < 12 ? 'صباح الخير' : hr < 18 ? 'مساء الخير' : 'مساء النور';
       document.getElementById('activeUserName').textContent = u.name;
+      const dNav = document.getElementById('desktopSidebarNav');
+      if (dNav) {
+        const sideGroups = [
+          { title: 'الأساسية', items: [
+            { id: 'dashboard', icon: 'layout-dashboard', label: 'الرئيسية' },
+            { id: 'budget', icon: 'pie-chart', label: 'الميزانية والتقسيم' },
+            { id: 'expenses', icon: 'receipt', label: 'المعاملات والمصروفات' },
+            { id: 'reports', icon: 'bar-chart-3', label: 'التحليلات والتقارير' }
+          ]},
+          { title: 'المالية والالتزامات', items: [
+            { id: 'wallets', icon: 'wallet', label: 'المحافظ والحسابات' },
+            { id: 'debts', icon: 'landmark', label: 'الديون والأقساط' },
+            { id: 'savings', icon: 'piggy-bank', label: 'الادخار والأهداف' },
+            { id: 'settlement', icon: 'handshake', label: 'تسوية محمود ونورا' },
+            { id: 'gam3eya', icon: 'users', label: 'الجمعيات' }
+          ]},
+          { title: 'التخطيط والأدوات', items: [
+            { id: 'basket', icon: 'shopping-basket', label: 'سلة طلبات البيت' },
+            { id: 'recurring', icon: 'repeat', label: 'المصروفات المتكررة' },
+            { id: 'calendar', icon: 'calendar', label: 'التقويم المالي' },
+            { id: 'aibot', icon: 'bot', label: 'المساعد المالي الذكي' },
+            { id: 'settings', icon: 'settings', label: 'الإعدادات والنسخ' }
+          ]}
+        ];
+        dNav.innerHTML = `<div class="px-2.5 pb-2 text-[11px] font-bold text-slate-400">${greet}، ${escapeHtml(u.name)}</div>` +
+          sideGroups.map(g => `
+            <div class="mb-3">
+              <div class="px-2.5 pb-1 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">${g.title}</div>
+              ${g.items.map(it => {
+                const act = activeTab === it.id;
+                return `<button type="button" data-dtab="${it.id}" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-bold transition ${act ? 'bg-teal-50 dark:bg-teal-950/60 text-[#064E48] dark:text-teal-300 font-black' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}"><i data-lucide="${it.icon}" class="w-4 h-4 shrink-0"></i><span>${it.label}</span></button>`;
+              }).join('')}
+            </div>
+          `).join('');
+        dNav.querySelectorAll('[data-dtab]').forEach(b => b.addEventListener('click', () => { activeTab = b.dataset.dtab; renderAll(); }));
+        const dAdd = document.getElementById('btnDesktopAddExp');
+        if (dAdd && !dAdd.dataset.bound) {
+          dAdd.dataset.bound = '1';
+          dAdd.addEventListener('click', () => openExpenseModal());
+        }
+      }
 
       const pills = document.getElementById('monthPills');
       const keys = Object.keys(state.months).sort().reverse();
@@ -2117,6 +2223,37 @@
     // =========================================================================
     // 7. TAB 1: DASHBOARD (الرئيسية المطورة)
     // =========================================================================
+    function buildBalanceSparklineSvg(month, sum) {
+      const days = sum.daysInMonth || 30;
+      const dailyBuckets = new Array(days).fill(0);
+      (month.expenses || []).forEach(e => {
+        const k = BaytnaEngine.getTxKind(e);
+        if (k === 'transfer' || k === 'settlement') return;
+        const d = parseInt((e.date || '').slice(8, 10), 10);
+        if (d >= 1 && d <= days) {
+          dailyBuckets[d - 1] += (k === 'refund' ? -1 : 1) * (Number(e.amount) || 0);
+        }
+      });
+      let bal = sum.totalIncome;
+      const pts = [];
+      const limitDay = sum.isCurrentMonth ? Math.max(2, sum.daysElapsed) : days;
+      for (let i = 0; i < limitDay; i++) {
+        bal -= dailyBuckets[i];
+        pts.push(bal);
+      }
+      if (pts.length < 2) pts.unshift(sum.totalIncome);
+      const minV = Math.min(...pts, 0);
+      const maxV = Math.max(...pts, 1);
+      const span = Math.max(1, maxV - minV);
+      const w = 120, h = 32;
+      const coords = pts.map((v, idx) => {
+        const x = Math.round((idx / Math.max(1, pts.length - 1)) * w);
+        const y = Math.round(h - ((v - minV) / span) * (h - 4) - 2);
+        return `${x},${y}`;
+      }).join(' ');
+      return `<svg viewBox="0 0 ${w} ${h}" class="w-28 h-8 overflow-visible" aria-hidden="true"><polyline fill="none" stroke="#5eead4" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="${coords}"/></svg>`;
+    }
+
     function renderDashboard(container) {
       const month = getCurrentMonth();
       const sum = calcMonthSummary(month);
@@ -2172,9 +2309,12 @@
               ${sum.trueAvailable >= 0 ? ('ميزانية اليوم: ' + fmt(sum.dailySafe) + ' ج') : ('عجز ' + fmt(Math.abs(sum.trueAvailable)) + ' ج')}
             </span>
           </div>
-          <div class="mt-1 flex items-baseline gap-1.5">
-            <span class="text-3xl font-black tracking-tight">${fmt(sum.trueAvailable)}</span>
-            <span class="text-sm text-teal-200 font-semibold">جنيه</span>
+          <div class="mt-1 flex items-center justify-between gap-2">
+            <div class="flex items-baseline gap-1.5">
+              <span class="text-3xl sm:text-4xl font-black tracking-tight">${fmt(sum.trueAvailable)}</span>
+              <span class="text-sm text-teal-200 font-semibold">جنيه</span>
+            </div>
+            ${buildBalanceSparklineSvg(month, sum)}
           </div>
 
           <details class="mt-2 bg-white/10 rounded-xl border border-white/15 px-3 py-1.5 text-[11px]">
@@ -2239,6 +2379,48 @@
             </button>
           </div>
         </section>
+
+        <!-- V8.5 FinTech KPI Strip (4 Clean Actionable Cards) -->
+        ${(() => {
+          const allK = Object.keys(state.months).sort().reverse();
+          const prevK = allK[allK.indexOf(month.key) + 1];
+          const prevS = prevK ? calcMonthSummary(state.months[prevK]) : null;
+          const spCmp = prevS ? BaytnaEngine.safeCompareMonths(sum.totalSpent, prevS.totalSpent) : { label: '—', pct: null };
+          const incCmp = prevS ? BaytnaEngine.safeCompareMonths(sum.totalIncome, prevS.totalIncome) : { label: '—', pct: null };
+          const totalSavings = (state.savingsGoals || []).reduce((a, g) => a + (Number(g.saved) || 0), 0);
+          return `
+            <section class="grid grid-cols-2 md:grid-cols-4 gap-2.5 tabular-nums">
+              <button type="button" data-kpi-go="budget" class="ft-card p-3 text-right hover:border-emerald-300">
+                <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-bold">
+                  <span>إجمالي الدخل</span>
+                  <span class="text-emerald-600 font-black">${incCmp.label}</span>
+                </div>
+                <div class="text-lg font-black text-emerald-600 dark:text-emerald-400 mt-1">${fmt(sum.totalIncome)} <span class="text-[11px] font-semibold">ج</span></div>
+              </button>
+              <button type="button" data-kpi-go="expenses" class="ft-card p-3 text-right hover:border-rose-300">
+                <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-bold">
+                  <span>صافي المصروف</span>
+                  <span class="${(spCmp.pct || 0) > 0 ? 'text-rose-600' : 'text-emerald-600'} font-black">${spCmp.label}</span>
+                </div>
+                <div class="text-lg font-black text-rose-600 dark:text-rose-400 mt-1">${fmt(sum.totalSpent)} <span class="text-[11px] font-semibold">ج</span></div>
+              </button>
+              <button type="button" data-kpi-go="savings" class="ft-card p-3 text-right hover:border-blue-300">
+                <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-bold">
+                  <span>إجمالي المدخرات</span>
+                  <span class="text-blue-600 font-black">${sum.savingsRate}%</span>
+                </div>
+                <div class="text-lg font-black text-blue-600 dark:text-blue-400 mt-1">${fmt(totalSavings)} <span class="text-[11px] font-semibold">ج</span></div>
+              </button>
+              <button type="button" data-kpi-go="debts" class="ft-card p-3 text-right hover:border-amber-300">
+                <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 font-bold">
+                  <span>الديون المتبقية</span>
+                  <span class="text-amber-600 font-black">${debtSum.owedCount + debtSum.lentCount} بند</span>
+                </div>
+                <div class="text-lg font-black text-amber-600 dark:text-amber-400 mt-1">${fmt(debtSum.totalOwed)} <span class="text-[11px] font-semibold">ج</span></div>
+              </button>
+            </section>
+          `;
+        })()}
 
         <!-- Unified Collapsible Smart Insights & Alerts -->
         ${(() => {
@@ -2446,6 +2628,7 @@
       `;
 
       document.getElementById('btnHeroSummary').addEventListener('click', () => { activeTab = 'summary'; renderAll(); });
+      container.querySelectorAll('[data-kpi-go]').forEach(b => b.addEventListener('click', () => { activeTab = b.dataset.kpiGo; renderAll(); }));
       const btnSim = document.getElementById('btnSimulatePurchase');
       if (btnSim) btnSim.addEventListener('click', () => {
         showModal(`
@@ -2939,6 +3122,32 @@
               ${(month.budgets || []).map(b => `<option value="${escapeHtml(b.id)}" ${expenseFilter.budgetId === b.id ? 'selected' : ''}>${escapeHtml(b.name)}</option>`).join('')}
             </select>
           </div>
+          <details class="bg-slate-50 dark:bg-slate-900/60 rounded-xl px-2.5 py-1.5 border border-slate-200 dark:border-slate-700 text-[11px]">
+            <summary class="cursor-pointer font-extrabold text-slate-600 dark:text-slate-300">🎛️ فلاتر متقدمة (المحفظة، النوع، التاريخ، المبلغ، الترتيب)</summary>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-2 pt-2">
+              <select id="expWalletFilter" class="text-[11px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 font-bold">
+                <option value="all">كل المحافظ</option>
+                ${ensureWalletsInitialized().map(w => `<option value="${escapeHtml(w.id)}" ${expenseFilter.walletId === w.id ? 'selected' : ''}>${w.icon || '💳'} ${escapeHtml(w.name)}</option>`).join('')}
+              </select>
+              <select id="expKindFilter" class="text-[11px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 font-bold">
+                <option value="all" ${expenseFilter.kind === 'all' ? 'selected' : ''}>كل الأنواع</option>
+                <option value="expense" ${expenseFilter.kind === 'expense' ? 'selected' : ''}>شراء</option>
+                <option value="refund" ${expenseFilter.kind === 'refund' ? 'selected' : ''}>استرداد</option>
+                <option value="transfer" ${expenseFilter.kind === 'transfer' ? 'selected' : ''}>تحويل</option>
+                <option value="settlement" ${expenseFilter.kind === 'settlement' ? 'selected' : ''}>تسوية</option>
+              </select>
+              <input id="expDateFrom" type="date" value="${escapeHtml(expenseFilter.dateFrom)}" class="text-[11px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 font-bold" />
+              <input id="expDateTo" type="date" value="${escapeHtml(expenseFilter.dateTo)}" class="text-[11px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 font-bold" />
+              <input id="expMinAmt" type="number" placeholder="أقل مبلغ" value="${escapeHtml(expenseFilter.minAmount)}" class="text-[11px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 font-bold" />
+              <input id="expMaxAmt" type="number" placeholder="أقصى مبلغ" value="${escapeHtml(expenseFilter.maxAmount)}" class="text-[11px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 font-bold" />
+              <select id="expSortBy" class="text-[11px] bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 font-bold">
+                <option value="date" ${expenseFilter.sortBy === 'date' ? 'selected' : ''}>ترتيب: التاريخ</option>
+                <option value="amount" ${expenseFilter.sortBy === 'amount' ? 'selected' : ''}>ترتيب: المبلغ</option>
+                <option value="itemName" ${expenseFilter.sortBy === 'itemName' ? 'selected' : ''}>ترتيب: الاسم</option>
+              </select>
+              <button type="button" id="btnClearAdvFilters" class="py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-[11px] font-extrabold">↺ مسح الكل</button>
+            </div>
+          </details>
           <div class="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-700 text-xs">
             <span class="text-slate-500 dark:text-slate-400 font-semibold">عدد النتائج: <strong>${filtered.length}</strong></span>
             <span class="font-extrabold text-brand-700 dark:text-teal-400">الإجمالي: ${fmt(filteredTotal)} ج</span>
@@ -3170,6 +3379,17 @@
       });
       document.getElementById('expCatFilter').addEventListener('change', ev => { expenseFilter.catId = ev.target.value; renderAll(); });
       document.getElementById('expBudFilter').addEventListener('change', ev => { expenseFilter.budgetId = ev.target.value; renderAll(); });
+      const wfEl = document.getElementById('expWalletFilter'); if (wfEl) wfEl.addEventListener('change', ev => { expenseFilter.walletId = ev.target.value; renderAll(); });
+      const kfEl = document.getElementById('expKindFilter'); if (kfEl) kfEl.addEventListener('change', ev => { expenseFilter.kind = ev.target.value; renderAll(); });
+      const dfEl = document.getElementById('expDateFrom'); if (dfEl) dfEl.addEventListener('change', ev => { expenseFilter.dateFrom = ev.target.value; renderAll(); });
+      const dtEl = document.getElementById('expDateTo'); if (dtEl) dtEl.addEventListener('change', ev => { expenseFilter.dateTo = ev.target.value; renderAll(); });
+      const minEl = document.getElementById('expMinAmt'); if (minEl) minEl.addEventListener('change', ev => { expenseFilter.minAmount = ev.target.value; renderAll(); });
+      const maxEl = document.getElementById('expMaxAmt'); if (maxEl) maxEl.addEventListener('change', ev => { expenseFilter.maxAmount = ev.target.value; renderAll(); });
+      const sbEl = document.getElementById('expSortBy'); if (sbEl) sbEl.addEventListener('change', ev => { expenseFilter.sortBy = ev.target.value; renderAll(); });
+      const clrEl = document.getElementById('btnClearAdvFilters'); if (clrEl) clrEl.addEventListener('click', () => {
+        expenseFilter = { user: 'all', catId: 'all', budgetId: 'all', walletId: 'all', kind: 'all', dateFrom: '', dateTo: '', minAmount: '', maxAmount: '', search: '', sortBy: 'date', sortDir: 'desc' };
+        renderAll();
+      });
 
       const resetFBtn = document.getElementById('btnResetExpFilters');
       if (resetFBtn) resetFBtn.addEventListener('click', () => {
@@ -3883,6 +4103,97 @@
       });
     }
 
+
+    // V8.5 Interactive BI Visuals (Waterfall, Daily Heatmap, Financial Health Score, Cross-Filtering)
+    function renderBiAdvancedSection(month, sum) {
+      const days = sum.daysInMonth || 30;
+      const dailyMap = new Array(days).fill(0);
+      (month.expenses || []).forEach(e => {
+        const k = BaytnaEngine.getTxKind(e);
+        if (k === 'transfer' || k === 'settlement') return;
+        const d = parseInt((e.date || '').slice(8, 10), 10);
+        if (d >= 1 && d <= days) dailyMap[d - 1] += (k === 'refund' ? -1 : 1) * (Number(e.amount) || 0);
+      });
+      const maxDay = Math.max(1, ...dailyMap);
+
+      // Financial Health Score (0-100)
+      const saveScore = Math.min(35, Math.max(0, Math.round((sum.savingsRate / 20) * 35)));
+      const liqScore = sum.trueAvailable > 0 ? 30 : 5;
+      const budOverCount = (sum.budgetRows || []).filter(b => b.pct > 100).length;
+      const budScore = Math.max(0, 35 - budOverCount * 7);
+      const healthScore = Math.min(100, saveScore + liqScore + budScore);
+
+      // Waterfall percentages relative to totalIncome
+      const inc = Math.max(1, sum.totalIncome);
+      const wfItems = [
+        { label: 'إجمالي الدخل', val: sum.totalIncome, color: 'bg-emerald-500' },
+        { label: 'صافي المصروفات', val: -sum.totalSpent, color: 'bg-rose-500' },
+        { label: 'التزامات غير مدفوعة', val: -sum.unpaidCommitments, color: 'bg-amber-500' },
+        { label: 'ادخار محجوز', val: -sum.reservedSavings, color: 'bg-blue-500' },
+        { label: 'المتاح الحقيقي', val: sum.trueAvailable, color: sum.trueAvailable >= 0 ? 'bg-[#064E48]' : 'bg-rose-700' }
+      ];
+
+      return `
+        <div class="desktop-grid-2">
+          <section class="ft-card p-4 space-y-3 tabular-nums">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black">💧 شلال الأموال (Waterfall)</h3>
+              <span class="text-[11px] text-slate-400">رحلة الجنيه من الدخل للمتاح</span>
+            </div>
+            <div class="space-y-2">
+              ${wfItems.map(it => {
+                const w = Math.min(100, Math.round((Math.abs(it.val) / inc) * 100));
+                return `
+                  <div>
+                    <div class="flex justify-between text-[11px] font-bold mb-0.5">
+                      <span>${it.label}</span>
+                      <span>${fmt(it.val)} ج</span>
+                    </div>
+                    <div class="h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+                      <div class="h-full ${it.color} rounded-full" style="width:${w}%"></div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <section class="ft-card p-4 space-y-3 tabular-nums">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black">🩺 مؤشر الصحة المالية</h3>
+              <span class="px-2.5 py-0.5 rounded-full text-xs font-black ${healthScore >= 75 ? 'bg-emerald-100 text-emerald-800' : healthScore >= 50 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}">${healthScore} / 100</span>
+            </div>
+            <div class="h-3 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full ${healthScore >= 75 ? 'bg-emerald-500' : healthScore >= 50 ? 'bg-amber-500' : 'bg-rose-500'} rounded-full transition-all" style="width:${healthScore}%"></div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 text-center text-[11px]">
+              <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60"><div class="text-slate-400">الادخار</div><div class="font-black">${saveScore}/35</div></div>
+              <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60"><div class="text-slate-400">السيولة</div><div class="font-black">${liqScore}/30</div></div>
+              <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60"><div class="text-slate-400">الالتزام</div><div class="font-black">${budScore}/35</div></div>
+            </div>
+          </section>
+        </div>
+
+        <section class="ft-card p-4 space-y-2.5 tabular-nums">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black">🗓️ الخريطة الحرارية للإنفاق اليومي (اضغط على أي يوم)</h3>
+            <span class="text-[11px] text-slate-400">${escapeHtml(month.label)}</span>
+          </div>
+          <div class="grid grid-cols-7 gap-1.5 text-center">
+            ${dailyMap.map((val, idx) => {
+              const ratio = val > 0 ? val / maxDay : 0;
+              const cls = val <= 0 ? 'bg-slate-100 dark:bg-slate-800 text-slate-400'
+                : ratio > 0.75 ? 'bg-rose-600 text-white'
+                : ratio > 0.45 ? 'bg-amber-400 text-slate-950'
+                : 'bg-teal-200 dark:bg-teal-800 text-teal-950 dark:text-teal-100';
+              const dStr = `${month.key}-${String(idx + 1).padStart(2, '0')}`;
+              return `<button type="button" data-hday="${dStr}" title="${dStr}: ${fmt(val)} ج" class="p-1.5 rounded-lg text-[10px] font-black ${cls} hover:ring-2 hover:ring-brand-500 transition">${idx + 1}</button>`;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
     function renderAnalyticsTab(container) {
       const monthKeys = Object.keys(state.months).sort().reverse();
       if (!analyticsState.monthKey || !state.months[analyticsState.monthKey]) {
@@ -4075,7 +4386,8 @@
       const avgDaily = activeDays.length > 0 ? Math.round(activeDays.reduce((s, x) => s + x.total, 0) / activeDays.length) : 0;
       const shownDays = analyticsState.showEmptyDays ? dailyList : activeDays;
 
-      container.innerHTML = `
+      const biSum = calcMonthSummary(month);
+      container.innerHTML = renderBiAdvancedSection(month, biSum) + `
         <section class="flex items-center justify-between">
           <div>
             <h2 class="text-base font-black text-slate-900 dark:text-white flex items-center gap-1.5">📊 التحليل الشامل للراتب والأقسام</h2>
@@ -4399,7 +4711,16 @@
           }
         });
       }
+      container.querySelectorAll('[data-hday]').forEach(btn => btn.addEventListener('click', () => {
+        const dStr = btn.dataset.hday;
+        expenseFilter.dateFrom = dStr;
+        expenseFilter.dateTo = dStr;
+        activeTab = 'expenses';
+        renderAll();
+        showToast(`📅 عرض حركات يوم ${dStr}`);
+      }));
     }
+
 
     // =========================================================================
     // 9D. STANDARD CALCULATOR + SMART SALARY ADVISOR PAGE (الحاسبة الذكية)
