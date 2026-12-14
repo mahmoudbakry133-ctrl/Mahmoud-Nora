@@ -177,6 +177,9 @@
     header.app-header { background: linear-gradient(135deg, var(--b-700, #0f766e), var(--b-900, #134e4a)) !important; }
     #btnOpenAddExpense { background: linear-gradient(135deg, var(--b-600, #0d9488), var(--b-500, #14b8a6)) !important; }
     .rounded-2xl { border-radius: 18px !important; }
+
+    /* V6.2 Header Fix & Fintech Hero Card */
+    .hero-card { background: linear-gradient(135deg, var(--b-700, #0f766e) 0%, var(--b-800, #115e59) 55%, #0f172a 100%) !important; }
   </style>
 </head>
 <body>
@@ -236,7 +239,7 @@
         <input id="rememberLoginCheck" type="checkbox" checked class="w-4 h-4 accent-teal-400 rounded" />
         <span>تذكر دخولي على هذا الهاتف تلقائياً</span>
       </label>
-      <div class="text-center text-[10px] text-teal-200/70"><span id="loginVersionLabel">الإصدار 6.1.0 Pro</span> — بياناتكما محمية ومتزامنة لحظياً</div>
+      <div class="text-center text-[10px] text-teal-200/70"><span id="loginVersionLabel">الإصدار 6.2.0 Pro</span> — بياناتكما محمية ومتزامنة لحظياً</div>
     </div>
   </div>
 
@@ -250,49 +253,49 @@
       <button type="button" id="btnApplyAppUpdate" class="px-3 py-1 rounded-lg bg-slate-950 text-white text-[11px] font-extrabold shrink-0">تحديث الآن</button>
     </div>
 
-    <!-- Top App Header -->
-    <header class="sticky top-0 z-30 bg-gradient-to-l from-brand-700 to-brand-800 text-white px-4 pt-3 pb-3 shadow-md">
+    <!-- Top App Header (V6.2 Uncrowded Pro) -->
+    <header class="app-header sticky top-0 z-30 bg-gradient-to-l from-brand-700 to-brand-800 text-white px-4 pt-3 pb-2.5 shadow-md">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center text-lg shrink-0">🏠</div>
           <div class="min-w-0">
-            <h1 class="text-base font-extrabold leading-tight truncate">ميزانية بيتنا</h1>
+            <h1 class="text-base font-extrabold leading-tight whitespace-nowrap">ميزانية بيتنا</h1>
             <div class="flex items-center gap-1.5 text-[11px] text-teal-100">
-              <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-emerald-300 inline-block"></span>
+              <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-emerald-300 inline-block shrink-0"></span>
               <span id="syncStatusText" class="truncate">محفوظ محلياً</span>
             </div>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="btnSwitchUser" type="button" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 active:scale-95 transition px-2.5 py-1.5 rounded-full border border-white/25">
+          <button id="btnSwitchUser" type="button" class="flex items-center gap-1.5 bg-white/15 hover:bg-white/25 transition px-2.5 py-1.5 rounded-full border border-white/25">
             <span id="activeUserAvatar" class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold bg-sky-500 text-white">م</span>
             <span id="activeUserName" class="text-xs font-bold">محمود</span>
             <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 opacity-80"></i>
           </button>
-          <button id="btnPrivacyMode" type="button" title="إخفاء/إظهار الأرقام" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20 text-sm">
-            👁️
-          </button>
-          <button id="btnReadOnlyMode" type="button" title="وضع المشاهدة فقط (منع التعديل)" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/15 hover:bg-white/25 transition flex items-center justify-center border border-white/20 text-xs">🛡️</button>
-          <button id="btnPartnerAlerts" type="button" title="تفاعلات الشريك" class="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20">
-            <i data-lucide="heart" class="w-4 h-4"></i>
-            <span id="partnerAlertsBadge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">0</span>
-          </button>
-          <button id="btnLockApp" type="button" title="قفل وتسجيل خروج" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20">
-            <i data-lucide="lock" class="w-4 h-4"></i>
-          </button>
-          <button id="btnOpenDrawer" type="button" title="القوائم والصفحات" aria-label="فتح القوائم" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/20 hover:bg-white/30 active:scale-95 transition flex items-center justify-center border border-white/25">
+          <button id="btnOpenDrawer" type="button" title="القوائم والصفحات" aria-label="فتح القوائم" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 transition flex items-center justify-center border border-white/25">
             <i data-lucide="menu" class="w-4 h-4"></i>
           </button>
         </div>
       </div>
 
-      <!-- Month Selector Strip + Manage Months (Add / Edit / Delete) -->
+      <!-- Month Selector Strip + Manage Months -->
       <div class="mt-2.5 flex items-center justify-between gap-1.5">
         <div id="monthPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1"></div>
         <button id="btnAddMonth" type="button" title="إضافة أو تعديل أو حذف شهر" class="shrink-0 text-xs font-bold bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg border border-white/20 flex items-center gap-1">
           <i data-lucide="calendar-cog" class="w-3.5 h-3.5"></i>
           <span>الشهور</span>
         </button>
+      </div>
+
+      <!-- Sleek 4-Action Utility Bar -->
+      <div class="mt-2 grid grid-cols-4 gap-1 bg-black/15 rounded-xl p-1 text-[10.5px] font-bold">
+        <button id="btnPrivacyMode" type="button" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center gap-1">👁️ <span>الأرقام</span></button>
+        <button id="btnReadOnlyMode" type="button" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center gap-1">🛡️ <span>مشاهدة</span></button>
+        <button id="btnPartnerAlerts" type="button" class="relative py-1 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center gap-1">
+          ❤️ <span>تفاعلات</span>
+          <span id="partnerAlertsBadge" class="hidden min-w-[15px] h-3.5 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">0</span>
+        </button>
+        <button id="btnLockApp" type="button" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center gap-1">🔒 <span>قفل</span></button>
       </div>
     </header>
 
@@ -360,7 +363,7 @@
   <div id="toastContainer"></div>
 
   <script>
-    const APP_VERSION = '6.1.0';
+    const APP_VERSION = '6.2.0';
     const APP_SHARE_URL = 'https://mahmoudbakry133-ctrl.github.io/Mahmoud-Nora/';
     const DIRECT_SALARY_ID = '__direct_salary__';
     function toPiasters(v) { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) : 0; }
@@ -1723,7 +1726,7 @@
       if (roBtn) {
         roBtn.classList.toggle('bg-amber-400', !!state.readOnlyMode);
         roBtn.classList.toggle('text-slate-900', !!state.readOnlyMode);
-        roBtn.textContent = state.readOnlyMode ? '🔒' : '🛡️';
+        roBtn.innerHTML = state.readOnlyMode ? '🔒 <span>مقفول</span>' : '🛡️ <span>مشاهدة</span>';
         roBtn.onclick = () => {
           state.readOnlyMode = !state.readOnlyMode;
           localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -1856,7 +1859,7 @@
 
       container.innerHTML = `
         <!-- Hero Wallet Card with Daily + Weekly Safe Spend -->
-        <section class="bg-gradient-to-br from-brand-700 via-brand-800 to-slate-900 rounded-2xl p-4 text-white shadow-lg">
+        <section class="hero-card bg-gradient-to-br from-brand-700 via-brand-800 to-slate-900 rounded-2xl p-4 text-white shadow-lg">
           <div class="flex items-center justify-between text-xs text-teal-100">
             <span>المتبقي من دخل ${escapeHtml(month.label)}</span>
             <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${sum.remaining >= 0 ? 'bg-emerald-400/20 text-emerald-200' : 'bg-rose-500/30 text-rose-200'}">
