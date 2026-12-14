@@ -1870,6 +1870,14 @@
           const myUserId = state.activeUserId;
           const myUrl = url;
           const myDark = state.darkMode;
+          const remoteSig = JSON.stringify({
+            m: Object.keys(remote.months || {}).map(k => [k, (remote.months[k].expenses || []).length, (remote.months[k].incomes || []).length, (remote.months[k].budgets || []).length]),
+            d: (remote.deletedIds || []).length,
+            c: (remote.chatMessages || []).length,
+            s: (remote.savingsGoals || []).length
+          });
+          const changed = (window._lastRemoteSig !== remoteSig);
+          window._lastRemoteSig = remoteSig;
           const myChatRead = { ...(state.chatLastRead || {}) };
           mergeRemoteState(remote);
           state.activeUserId = myUserId;
@@ -1887,7 +1895,7 @@
           const ae = document.activeElement;
           const isTyping = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT');
           const busyPages = ['analytics', 'calculator', 'aibot', 'reports'];
-          if (isAuthenticated && !modalOpen && !drawerOpen && (showMsg || (!isTyping && !busyPages.includes(activeTab)))) {
+          if (isAuthenticated && !modalOpen && !drawerOpen && (showMsg || (changed && !isTyping && !busyPages.includes(activeTab)))) {
             const prevY = window.scrollY;
             renderAll();
             if (!showMsg) window.scrollTo(0, prevY);
@@ -2188,12 +2196,22 @@
       chartInstances = {};
     }
 
+    window._uiLastTab = null;
     function renderAll() {
+      const main = document.getElementById('mainContent');
+      const sameTab = (window._uiLastTab === activeTab);
+      const savedScrollY = sameTab ? window.scrollY : 0;
+      const openDetailsIdx = [];
+      if (sameTab && main) {
+        main.querySelectorAll('details').forEach((d, idx) => {
+          if (d.open) openDetailsIdx.push(d.getAttribute('data-det-key') || ('idx_' + idx));
+        });
+      }
+      window._uiLastTab = activeTab;
       applyTheme();
       destroyCharts();
       renderHeader();
       updateNavActive();
-      const main = document.getElementById('mainContent');
       if (activeTab === 'dashboard') renderDashboard(main);
       else if (activeTab === 'budget') renderBudgetTab(main);
       else if (activeTab === 'expenses') renderExpensesTab(main);
@@ -2217,6 +2235,17 @@
       else if (activeTab === 'seasons') renderSeasonsTab(main);
       else if (activeTab === 'aibot') renderAiBotTab(main);
       else if (activeTab === 'settings') renderSettingsTab(main);
+      if (sameTab && main && openDetailsIdx.length > 0) {
+        main.querySelectorAll('details').forEach((d, idx) => {
+          const key = d.getAttribute('data-det-key') || ('idx_' + idx);
+          if (openDetailsIdx.includes(key)) d.open = true;
+        });
+      }
+      if (sameTab && savedScrollY > 0) {
+        requestAnimationFrame(() => window.scrollTo(0, savedScrollY));
+      } else if (!sameTab) {
+        window.scrollTo(0, 0);
+      }
       if (window.lucide) lucide.createIcons();
     }
 
@@ -3252,10 +3281,10 @@
       }));
       
       container.querySelectorAll('.exp-swipe-row').forEach(row => {
-        let sx = 0;
+        let sx = 0, sy = 0;
         row.addEventListener('touchstart', ev => { sx = ev.changedTouches[0].clientX; }, { passive: true });
         row.addEventListener('touchend', ev => {
-          const dx = ev.changedTouches[0].clientX - sx;
+          const dx = ev.changedTouches[0].clientX - sx; const dy = ev.changedTouches[0].clientY - sy; if (Math.abs(dy) > Math.abs(dx) * 0.7) return;
           const eid = row.dataset.swipeId;
           const ex = (month.expenses || []).find(x => x.id === eid);
           if (!ex) return;
@@ -8896,7 +8925,7 @@ document.getElementById('btnToggleMiniCalc').addEventListener('click', () => {
         fabBtn.addEventListener('touchstart', () => { lpTimer = setTimeout(() => { sdMenu.classList.remove('hidden'); }, 420); }, { passive: true });
         fabBtn.addEventListener('touchend', () => clearTimeout(lpTimer), { passive: true });
         fabBtn.addEventListener('contextmenu', (e) => { e.preventDefault(); sdMenu.classList.remove('hidden'); });
-        document.addEventListener('click', (e) => { if (!sdMenu.contains(e.target) && e.target !== fabBtn) sdMenu.classList.add('hidden'); });
+        document.addEventListener('click', (e) => { if (!sdMenu.contains(e.target) && !fabBtn.contains(e.target)) sdMenu.classList.add('hidden'); });
         sdMenu.querySelectorAll('[data-sd-act]').forEach(b => b.addEventListener('click', () => {
           sdMenu.classList.add('hidden');
           const act = b.dataset.sdAct;
