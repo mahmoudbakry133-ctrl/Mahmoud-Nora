@@ -7661,6 +7661,8 @@
         const buds = (m.budgets || []).filter(b => (b.name || '').toLowerCase().includes(q)).slice(0, 5);
         const basket = (state.shoppingList || []).filter(s => (s.name || '').toLowerCase().includes(q)).slice(0, 5);
         const debts = ((state.debt && state.debt.items) || []).filter(d => (d.name || d.title || '').toLowerCase().includes(q)).slice(0, 5);
+        const wallets = (state.wallets || []).filter(w => (w.name || '').toLowerCase().includes(q)).slice(0, 4);
+        const gams = (state.gam3eyat || []).filter(g => (g.name || '').toLowerCase().includes(q)).slice(0, 4);
         let out = '';
         if (exps.length) {
           out += '<div class="text-[10px] font-black text-slate-400">المصروفات</div>' + exps.map(e => `<button type="button" data-gs-tab="expenses" class="w-full text-right p-2 rounded-xl bg-slate-50 dark:bg-slate-800 flex justify-between"><span>${escapeHtml(e.itemName)} <span class="text-slate-400">(${escapeHtml(e.date)})</span></span><strong>${fmt(e.amount)} ج</strong></button>`).join('');
@@ -7674,6 +7676,8 @@
         if (debts.length) {
           out += '<div class="text-[10px] font-black text-slate-400 mt-2">الديون والأقساط</div>' + debts.map(d => `<button type="button" data-gs-tab="debts" class="w-full text-right p-2 rounded-xl bg-rose-50 dark:bg-rose-950/30 flex justify-between"><span>${escapeHtml(d.name || d.title)}</span><strong>متبقي: ${fmt(Math.max(0, d.total - (d.paid || 0)))} ج</strong></button>`).join('');
         }
+        if (wallets.length) out += '<div class="text-[10px] font-black text-slate-400 mt-2">المحافظ</div>' + wallets.map(w => `<button type="button" data-gs-tab="wallets" class="w-full text-right p-2 rounded-xl bg-sky-50 dark:bg-sky-950/30 flex justify-between"><span>${escapeHtml(w.name)}</span><strong>${fmt(w.balance)} ج</strong></button>`).join('');
+        if (gams.length) out += '<div class="text-[10px] font-black text-slate-400 mt-2">الجمعيات</div>' + gams.map(g => `<button type="button" data-gs-tab="gam3eya" class="w-full text-right p-2 rounded-xl bg-purple-50 dark:bg-purple-950/30 flex justify-between"><span>${escapeHtml(g.name)}</span><strong>${fmt(g.installment)} ج/شهر</strong></button>`).join('');
         resBox.innerHTML = out || '<div class="text-center py-6 text-slate-400">لا توجد نتائج مطابقة</div>';
         resBox.querySelectorAll('[data-gs-tab]').forEach(b => b.addEventListener('click', () => {
           closeModal(); activeTab = b.dataset.gsTab; renderAll();
@@ -9117,6 +9121,7 @@
     });
 
     document.getElementById('btnSwitchUser').addEventListener('click', openSwitchUserModal);
+    if (document.getElementById('btnGlobalSearch')) document.getElementById('btnGlobalSearch').addEventListener('click', openGlobalSearchModal);
     document.getElementById('btnOpenDrawer').addEventListener('click', openAppDrawer);
     if (document.getElementById('btnPrivacyMode')) document.getElementById('btnPrivacyMode').addEventListener('click', () => {
       state.privacyMode = !state.privacyMode;
