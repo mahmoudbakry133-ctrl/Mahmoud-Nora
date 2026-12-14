@@ -158,6 +158,14 @@
       body, .app-shell { max-width: 100% !important; background: #fff !important; color: #000 !important; box-shadow: none !important; }
       section { break-inside: avoid; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
     }
+
+    /* V5.4 Button & Style Polish */
+    @keyframes fadeSlideUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    #mainContent > section, #mainContent > details { animation: fadeSlideUp 0.18s ease-out both; }
+    button { transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease; }
+    button:active { transform: scale(0.97); }
+    .nav-btn.text-brand-700 { background: color-mix(in srgb, var(--b-500, #0d9488) 12%, transparent); border-radius: 12px; }
+    #btnOpenAddExpense { box-shadow: 0 8px 20px -4px color-mix(in srgb, var(--b-600, #0d9488) 55%, transparent); }
   </style>
 </head>
 <body>
@@ -250,17 +258,18 @@
             <span id="activeUserName" class="text-xs font-bold">محمود</span>
             <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 opacity-80"></i>
           </button>
-          <button id="btnPrivacyMode" type="button" title="إخفاء/إظهار الأرقام" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20 text-sm">
+          <button id="btnPrivacyMode" type="button" title="إخفاء/إظهار الأرقام" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20 text-sm">
             👁️
           </button>
-          <button id="btnPartnerAlerts" type="button" title="تفاعلات الشريك" class="relative w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20">
+          <button id="btnReadOnlyMode" type="button" title="وضع المشاهدة فقط (منع التعديل)" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 transition flex items-center justify-center border border-white/20 text-xs">🛡️</button>
+          <button id="btnPartnerAlerts" type="button" title="تفاعلات الشريك" class="relative w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20">
             <i data-lucide="heart" class="w-4 h-4"></i>
             <span id="partnerAlertsBadge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">0</span>
           </button>
-          <button id="btnLockApp" type="button" title="قفل وتسجيل خروج" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20">
+          <button id="btnLockApp" type="button" title="قفل وتسجيل خروج" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20">
             <i data-lucide="lock" class="w-4 h-4"></i>
           </button>
-          <button id="btnOpenDrawer" type="button" title="القوائم والصفحات" aria-label="فتح القوائم" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 active:scale-95 transition flex items-center justify-center border border-white/25">
+          <button id="btnOpenDrawer" type="button" title="القوائم والصفحات" aria-label="فتح القوائم" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 active:scale-95 transition flex items-center justify-center border border-white/25">
             <i data-lucide="menu" class="w-4 h-4"></i>
           </button>
         </div>
@@ -333,7 +342,7 @@
   <div id="toastContainer"></div>
 
   <script>
-    const APP_VERSION = '5.3.0';
+    const APP_VERSION = '5.4.0';
     const APP_SHARE_URL = 'https://mahmoudbakry133-ctrl.github.io/Mahmoud-Nora/';
     const DIRECT_SALARY_ID = '__direct_salary__';
     function toPiasters(v) { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) : 0; }
@@ -1675,6 +1684,18 @@
       } else {
         updateSyncIndicator('local', 'محفوظ على الجهاز');
       }
+      const roBtn = document.getElementById('btnReadOnlyMode');
+      if (roBtn) {
+        roBtn.classList.toggle('bg-amber-400', !!state.readOnlyMode);
+        roBtn.classList.toggle('text-slate-900', !!state.readOnlyMode);
+        roBtn.textContent = state.readOnlyMode ? '🔒' : '🛡️';
+        roBtn.onclick = () => {
+          state.readOnlyMode = !state.readOnlyMode;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          renderAll();
+          showToast(state.readOnlyMode ? '🛡️ تم تفعيل وضع المشاهدة فقط — التعديل مقفل' : '🔓 تم فتح التعديل');
+        };
+      }
       const badgeEl = document.getElementById('partnerAlertsBadge');
       const alertBtn = document.getElementById('btnPartnerAlerts');
       if (badgeEl && alertBtn) {
@@ -1756,6 +1777,7 @@
       else if (activeTab === 'leaks') renderLeaksTab(main);
       else if (activeTab === 'calendar') renderCalendarTab(main);
       else if (activeTab === 'warranties') renderWarrantiesTab(main);
+      else if (activeTab === 'seasons') renderSeasonsTab(main);
       else if (activeTab === 'aibot') renderAiBotTab(main);
       else if (activeTab === 'settings') renderSettingsTab(main);
       if (window.lucide) lucide.createIcons();
@@ -4264,6 +4286,32 @@
         const el = document.getElementById('goalPriceInput');
         if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
       });
+
+      const cviWrap = document.createElement('section');
+      cviWrap.className = 'bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5';
+      cviWrap.innerHTML = `
+        <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">⚖️ حاسبة «كاش ولا تقسيط؟»</h3>
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <input id="cviCash" type="number" placeholder="سعر الكاش (ج)" value="10000" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+          <input id="cviDown" type="number" placeholder="المقدم + مصاريف (ج)" value="1000" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+          <input id="cviInst" type="number" placeholder="القسط الشهري (ج)" value="950" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+          <input id="cviMonths" type="number" placeholder="عدد الشهور" value="12" class="px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+        </div>
+        <div id="cviResult" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 text-xs font-bold text-slate-700 dark:text-slate-200"></div>
+      `;
+      container.appendChild(cviWrap);
+      const updCvi = () => {
+        const cash = parseFloat(document.getElementById('cviCash').value) || 0;
+        const down = parseFloat(document.getElementById('cviDown').value) || 0;
+        const inst = parseFloat(document.getElementById('cviInst').value) || 0;
+        const mCnt = parseInt(document.getElementById('cviMonths').value, 10) || 1;
+        const totalInst = down + (inst * mCnt);
+        const extra = totalInst - cash;
+        const extraPct = cash > 0 ? Math.round((extra / cash) * 100) : 0;
+        document.getElementById('cviResult').innerHTML = `إجمالي التقسيط: <strong class="text-rose-600">${fmt(totalInst)} ج</strong> • فرق الفائدة: <strong>${fmt(extra)} ج (${extraPct}%)</strong><div class="mt-1 text-[11px] text-brand-700 dark:text-teal-300">${extra <= 0 ? '✅ التقسيط أوفر (بدون فوائد)' : extraPct <= 12 ? '⚖️ الفائدة مقبولة إذا أردت الحفاظ على السيولة' : '💡 الشراء كاش أوفر بوضوح'}</div>`;
+      };
+      ['cviCash', 'cviDown', 'cviInst', 'cviMonths'].forEach(id => document.getElementById(id).addEventListener('input', updCvi));
+      updCvi();
     }
 
     // =========================================================================
@@ -4283,7 +4331,6 @@
         }
       ]
     };
-
     function getBotTimeNow() {
       try {
         return new Date().toLocaleTimeString('ar-EG', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit' });
@@ -5973,8 +6020,128 @@
           `).join('')}
         </section>
       `;
+    
+      const ptWrap = document.createElement('section');
+      ptWrap.className = 'bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5';
+      const itemNamesSet = new Set();
+      Object.values(state.months || {}).forEach(m => (m.expenses || []).forEach(e => { if (e.itemName) itemNamesSet.add(e.itemName.trim()); }));
+      const uniqueItems = Array.from(itemNamesSet).slice(0, 40);
+      ptWrap.innerHTML = `
+        <h3 class="text-xs font-extrabold text-slate-800 dark:text-slate-100">📈 تتبع تغيّر سعر سلعة عبر الشهور</h3>
+        <select id="ptItemSelect" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold">
+          <option value="">اختر سلعة لعرض تاريخ أسعارها...</option>
+          ${uniqueItems.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('')}
+        </select>
+        <div id="ptHistoryBox" class="text-xs text-slate-500"></div>
+      `;
+      container.appendChild(ptWrap);
+      document.getElementById('ptItemSelect').addEventListener('change', (ev) => {
+        const val = ev.target.value;
+        const box = document.getElementById('ptHistoryBox');
+        if (!val) { box.innerHTML = ''; return; }
+        const pts = [];
+        Object.keys(state.months || {}).sort().forEach(k => {
+          const m = state.months[k];
+          const matches = (m.expenses || []).filter(e => (e.itemName || '').trim() === val);
+          if (matches.length) {
+            const avg = matches.reduce((a, e) => a + (Number(e.amount) || 0), 0) / matches.length;
+            pts.push({ label: m.label || k, price: avg });
+          }
+        });
+        box.innerHTML = pts.length === 0 ? 'لا توجد بيانات' : `<div class="space-y-1 pt-1">${pts.map(p => `<div class="flex justify-between p-2 rounded-lg bg-slate-50 dark:bg-slate-900"><span>${escapeHtml(p.label)}</span><strong class="text-brand-700 dark:text-teal-300">${fmt(p.price)} ج</strong></div>`).join('')}</div>`;
+      });
     }
+    function renderSeasonsTab(container) {
+      if (!Array.isArray(state.seasonalFunds) || state.seasonalFunds.length === 0) {
+        state.seasonalFunds = [
+          { id: 'sf_ramadan', name: '🌙 رمضان والعيد', target: 8000, saved: 0, monthsLeft: 3 },
+          { id: 'sf_school', name: '🎒 دخول المدارس', target: 10000, saved: 0, monthsLeft: 9 },
+          { id: 'sf_summer', name: '🏖️ المصيف السنوي', target: 12000, saved: 0, monthsLeft: 6 }
+        ];
+      }
+      const list = state.seasonalFunds;
+      const totalMonthlyNeeded = list.reduce((a, f) => {
+        const rem = Math.max(0, (Number(f.target) || 0) - (Number(f.saved) || 0));
+        return a + Math.ceil(rem / Math.max(1, Number(f.monthsLeft) || 1));
+      }, 0);
 
+      container.innerHTML = `
+        <section class="bg-gradient-to-br from-emerald-700 via-teal-800 to-slate-900 rounded-2xl p-4 text-white shadow-md space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-black">🕌 مخطط المواسم والمناسبات</h2>
+              <p class="text-[11px] text-teal-100">تحويش تدريجي قبل رمضان والعيدين والمدارس والمصيف</p>
+            </div>
+            <button type="button" id="btnAddSeason" class="px-3 py-1.5 rounded-xl bg-white text-teal-900 text-xs font-extrabold">+ موسم جديد</button>
+          </div>
+          <div class="bg-white/15 rounded-xl p-2.5 flex justify-between text-xs font-bold">
+            <span>المطلوب تجنيبه شهرياً لكل المواسم:</span>
+            <span class="font-black">${fmt(totalMonthlyNeeded)} ج/شهر</span>
+          </div>
+        </section>
+
+        <div class="space-y-2.5">
+          ${list.map(f => {
+            const rem = Math.max(0, (Number(f.target) || 0) - (Number(f.saved) || 0));
+            const perM = Math.ceil(rem / Math.max(1, Number(f.monthsLeft) || 1));
+            const pct = f.target > 0 ? Math.min(100, Math.round(((f.saved || 0) / f.target) * 100)) : 0;
+            return `
+              <div class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <div class="text-sm font-extrabold text-slate-800 dark:text-slate-100">${escapeHtml(f.name)}</div>
+                    <div class="text-[11px] text-slate-500">المحوّش: ${fmt(f.saved)} من ${fmt(f.target)} ج • باقي ${f.monthsLeft} شهر</div>
+                  </div>
+                  <span class="text-[10.5px] font-black px-2.5 py-1 rounded-full bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300">${fmt(perM)} ج/شهر</span>
+                </div>
+                <div class="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-teal-600" style="width:${pct}%"></div></div>
+                <div class="flex gap-1.5">
+                  <button type="button" data-sf-add="${escapeHtml(f.id)}" class="flex-1 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold">+ إضافة قسط الشهر (${fmt(perM)} ج)</button>
+                  <button type="button" data-sf-del="${escapeHtml(f.id)}" class="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-[11px] font-bold">حذف</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      document.getElementById('btnAddSeason').addEventListener('click', () => {
+        showModal(`
+          <div class="p-4 space-y-2.5">
+            <h3 class="text-sm font-extrabold">🕌 إضافة مناسبة / موسم</h3>
+            <input id="sfName" type="text" placeholder="مثال: عيد الأضحى / تجديد رخصة" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="sfTarget" type="number" placeholder="الميزانية المستهدفة (ج)" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+              <input id="sfMonths" type="number" value="6" placeholder="بعد كام شهر؟" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="sfSave" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
+              <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('sfSave').addEventListener('click', () => {
+          const name = document.getElementById('sfName').value.trim();
+          const target = parseFloat(document.getElementById('sfTarget').value) || 0;
+          const monthsLeft = parseInt(document.getElementById('sfMonths').value, 10) || 1;
+          if (!name || target <= 0) return;
+          state.seasonalFunds.push({ id: 'sf_' + Date.now(), name, target, saved: 0, monthsLeft });
+          saveState(); closeModal(); renderAll();
+        });
+      });
+      container.querySelectorAll('[data-sf-add]').forEach(b => b.addEventListener('click', () => {
+        const f = list.find(x => x.id === b.dataset.sfAdd); if (!f) return;
+        const rem = Math.max(0, f.target - (f.saved || 0));
+        const perM = Math.ceil(rem / Math.max(1, f.monthsLeft || 1));
+        f.saved = Math.min(f.target, (f.saved || 0) + perM);
+        f.monthsLeft = Math.max(1, (f.monthsLeft || 1) - 1);
+        saveState(); renderAll(); showToast(`تم تجنيب ${fmt(perM)} ج لـ "${f.name}"`);
+      }));
+      container.querySelectorAll('[data-sf-del]').forEach(b => b.addEventListener('click', () => {
+        state.seasonalFunds = list.filter(x => x.id !== b.dataset.sfDel);
+        saveState(); renderAll();
+      }));
+    }
 
     function renderWarrantiesTab(container) {
       const items = [];
@@ -6217,9 +6384,10 @@
               ${state.userCategories.map(uc => `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-[11px] font-bold">${escapeHtml(uc.icon)} ${escapeHtml(uc.name)} <button type="button" data-del-ucat="${escapeHtml(uc.id)}" class="text-rose-500 font-black">×</button></span>`).join('')}
             </div>
           ` : ''}
-          <div class="pt-2 border-t border-slate-100 dark:border-slate-700 grid grid-cols-3 gap-1.5">
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-700 grid grid-cols-2 gap-1.5">
             <button type="button" id="btnExportJsonBackup" class="py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-[10.5px] font-extrabold text-slate-700 dark:text-slate-200">💾 نسخة JSON</button>
             <label class="py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-[10.5px] font-extrabold text-slate-700 dark:text-slate-200 text-center cursor-pointer">📥 استعادة<input id="inpRestoreJson" type="file" accept=".json,application/json" class="hidden" /></label>
+            <label class="py-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-[10.5px] font-extrabold text-sky-700 dark:text-sky-300 text-center cursor-pointer">📊 استيراد CSV<input id="inpImportCsv" type="file" accept=".csv,text/csv" class="hidden" /></label>
             <button type="button" id="btnShareWaSummary" class="py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-[10.5px] font-extrabold text-emerald-700 dark:text-emerald-300">💬 واتساب</button>
           </div>
           <button type="button" id="btnLogoutNow" class="w-full py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 text-xs font-extrabold flex items-center justify-center gap-1.5">
@@ -6338,6 +6506,26 @@
             if (parsed && parsed.months) { state = migrateState(parsed); saveState(); renderAll(); showToast('📥 تمت استعادة البيانات بنجاح'); }
             else showToast('ملف غير صالح', 'error');
           } catch (err) { showToast('تعذر قراءة الملف', 'error'); }
+        };
+        r.readAsText(file);
+      });
+      document.getElementById('inpImportCsv').addEventListener('change', (ev) => {
+        const file = ev.target.files[0]; if (!file) return;
+        const r = new FileReader();
+        r.onload = () => {
+          const lines = String(r.result || '').split(/\r?\n/).filter(Boolean);
+          const m = getCurrentMonth(); let added = 0;
+          lines.slice(1).forEach((ln, idx) => {
+            const cols = ln.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+            const amt = parseFloat(cols.find(c => /^\d+(?:\.\d+)?$/.test(c)) || '0');
+            const name = cols.find(c => c && !/^\d{4}-\d{2}-\d{2}$/.test(c) && !/^\d+(?:\.\d+)?$/.test(c)) || 'مصروف مستورد';
+            const dt = cols.find(c => /^\d{4}-\d{2}-\d{2}$/.test(c)) || getLocalTodayStr();
+            if (amt > 0) {
+              m.expenses.unshift({ id: 'csv_' + Date.now() + '_' + idx, date: dt, time: '', amount: amt, catId: 'pantry', subName: 'استيراد CSV', itemName: name, items: [name], budgetId: DIRECT_SALARY_ID, userId: state.activeUserId, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+              added++;
+            }
+          });
+          saveState(); renderAll(); showToast(`📊 تم استيراد ${added} مصروف من ملف CSV`);
         };
         r.readAsText(file);
       });
@@ -6940,6 +7128,7 @@
 
     // --- ADD / EDIT EXPENSE MODAL (Dynamic Multi-Select + Dropdowns + Suggestions + Auto Today's Date) ---
     function openExpenseModal(existingExp = null, preBudgetId = '', preCatId = '') {
+      if (state.readOnlyMode) { showToast('🛡️ وضع المشاهدة فقط مفعّل — افتح القفل للتعديل', 'warn'); return; }
       const month = getCurrentMonth();
       const usr = getActiveUser();
       const todayStr = getLocalTodayStr();
@@ -7880,6 +8069,10 @@ document.getElementById('btnToggleMiniCalc').addEventListener('click', () => {
         else if (act === 'add') { setTimeout(() => { if (typeof isAuthenticated !== 'undefined' && isAuthenticated) openExpenseModal(); }, 600); }
       } catch (e) {}
     })();
+
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape') { closeModal(); closeAppDrawer(); }
+    });
   </script>
 </body>
 </html>
