@@ -70,6 +70,7 @@
       background: var(--ft-bg);
       position: relative;
       padding-bottom: 96px;
+      overflow-x: hidden;
       transition: max-width 0.2s ease;
     }
     .ft-card {
@@ -303,7 +304,7 @@
         <input id="rememberLoginCheck" type="checkbox" checked class="w-4 h-4 accent-teal-400 rounded" />
         <span>تذكر دخولي على هذا الهاتف تلقائياً</span>
       </label>
-      <div class="text-center text-[10px] text-teal-200/70"><span id="loginVersionLabel">الإصدار 8.5.0 FinTech</span> — بياناتكما محمية ومتزامنة لحظياً</div>
+      <div class="text-center text-[10px] text-teal-200/70"><span id="loginVersionLabel">الإصدار 8.7.0 Power</span> — بياناتكما محمية ومتزامنة لحظياً</div>
     </div>
   </div>
 
@@ -328,7 +329,7 @@
           </div>
         </div>
       </div>
-      <div id="desktopSidebarNav" class="flex-1 py-3 space-y-1"></div>
+      <div id="desktopSidebarNav" class="flex-1 min-w-0 py-3 space-y-1"></div>
       <button type="button" id="btnDesktopAddExp" class="touch-target w-full py-2.5 px-3 rounded-2xl bg-gradient-to-l from-[#064E48] to-[#0F766E] text-white text-xs font-black shadow-md hover:opacity-95 transition flex items-center justify-center gap-1.5">
         <i data-lucide="plus" class="w-4 h-4"></i>
         <span>تسجيل حركة جديدة</span>
@@ -354,6 +355,9 @@
             <span id="activeUserName" class="text-xs font-bold">محمود</span>
             <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 opacity-80"></i>
           </button>
+          <button id="btnGlobalSearch" type="button" title="بحث شامل في كل الصفحات" aria-label="بحث شامل" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 transition flex items-center justify-center border border-white/25">
+            <i data-lucide="search" class="w-4 h-4"></i>
+          </button>
           <button id="btnOpenDrawer" type="button" title="القوائم والصفحات" aria-label="فتح القوائم" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 transition flex items-center justify-center border border-white/25">
             <i data-lucide="menu" class="w-4 h-4"></i>
           </button>
@@ -373,7 +377,7 @@
     </header>
 
     <!-- Main Dynamic View Container -->
-    <main id="mainContent" class="px-3.5 pt-3.5 pb-6 space-y-3.5"></main>
+    <main id="mainContent" class="px-3.5 pt-3.5 pb-6 space-y-3.5 min-w-0 overflow-x-hidden"></main>
 
     <!-- Bottom Navigation Bar (5 Tabs + Center FAB) -->
     <nav class="bottom-nav">
@@ -425,7 +429,7 @@
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
-        <div id="appDrawerBody" class="flex-1 overflow-y-auto p-3 space-y-4"></div>
+        <div id="appDrawerBody" class="flex-1 min-w-0 overflow-y-auto p-3 space-y-4"></div>
       </aside>
     </div>
   </div>
@@ -436,7 +440,7 @@
   <div id="toastContainer"></div>
 
   <script>
-    const APP_VERSION = '8.5.0';
+    const APP_VERSION = '8.7.0';
     const APP_SHARE_URL = 'https://mahmoudbakry133-ctrl.github.io/Mahmoud-Nora/';
     const DIRECT_SALARY_ID = '__direct_salary__';
     function toPiasters(v) { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) : 0; }
@@ -809,8 +813,37 @@
         return { pct, diff: fromP(curP - baseP), label: `${pct > 0 ? '+' : ''}${pct}%` };
       }
 
+      function calcPriceTracker(monthsObj) {
+        const map = {};
+        const keys = Object.keys(monthsObj || {}).sort();
+        keys.forEach(mk => {
+          const exps = (monthsObj[mk] && monthsObj[mk].expenses) || [];
+          exps.forEach(e => {
+            const k = getTxKind(e);
+            if (k !== 'expense') return;
+            const rawName = String(e.itemName || '').trim();
+            if (!rawName || rawName.includes('+')) return;
+            const key = rawName.toLowerCase();
+            if (!map[key]) map[key] = { name: rawName, entries: [] };
+            map[key].entries.push({ date: e.date || mk, amount: Number(e.amount) || 0 });
+          });
+        });
+        const results = [];
+        Object.values(map).forEach(item => {
+          if (item.entries.length < 2) return;
+          item.entries.sort((a, b) => a.date.localeCompare(b.date));
+          const latest = item.entries[item.entries.length - 1];
+          const prev = item.entries.slice(0, -1);
+          const avgP = Math.round(prev.reduce((s, x) => s + toP(x.amount), 0) / prev.length);
+          const avg = fromP(avgP);
+          const pct = avgP > 0 ? Math.round(((toP(latest.amount) - avgP) / avgP) * 100) : 0;
+          results.push({ name: item.name, count: item.entries.length, latest: latest.amount, latestDate: latest.date, avg, pct });
+        });
+        return results.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, 8);
+      }
+
       return {
-        toP, fromP, addAmounts, getCairoDateParts, getTxKind,
+        toP, fromP, addAmounts, calcPriceTracker, getCairoDateParts, getTxKind,
         applyWalletImpact, deleteTransaction, restoreTransaction, editTransaction,
         calcSettlement, recordSettlement, calcMonthSummary,
         filterExpenses, simulatePurchase, safeCompareMonths
@@ -1485,7 +1518,8 @@
       if (!skipCloud && state.sync && state.sync.firebaseUrl) {
         if (typeof navigator !== 'undefined' && navigator.onLine === false) {
           state.pendingCloudSync = true;
-          updateSyncIndicator('warn', 'أوفلاين — محفوظ محلياً');
+          state.pendingOfflineCount = (Number(state.pendingOfflineCount) || 0) + 1;
+          updateSyncIndicator('warn', `أوفلاين (${state.pendingOfflineCount} معلق)`);
         } else {
           state.pendingCloudSync = false;
           clearTimeout(pushDebounceTimer);
@@ -1644,7 +1678,7 @@
             </div>
           </div>
           <div class="flex gap-2 pt-1">
-            <button type="button" id="ncSaveBtn" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">إضافة الفئة</button>
+            <button type="button" id="ncSaveBtn" class="flex-1 min-w-0 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">إضافة الفئة</button>
             <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
           </div>
         </div>
@@ -2296,7 +2330,7 @@
       if (dayNow <= 15) {
         (month.budgets || []).forEach(b => {
           const sp = sum.byBudget[b.id] || 0;
-          if (b.planned > 0 && !b.isFixed && (sp / b.planned) >= 0.8) {
+          if (b.planned > 0 && b.type !== 'fixed' && !b.isFixed && (sp / b.planned) >= 0.8) {
             smartAlerts.push(`بند "${b.name}" وصل ${Math.round((sp / b.planned) * 100)}% قبل منتصف الشهر`);
           }
         });
@@ -2616,7 +2650,7 @@
               return `
                 <div class="flex items-start gap-2 text-xs">
                   <span class="w-5 h-5 rounded-full text-[10px] font-bold text-white flex items-center justify-center shrink-0 mt-0.5" style="background:${usr.color}">${escapeHtml(usr.avatar)}</span>
-                  <div class="flex-1 text-slate-700 dark:text-slate-300 leading-snug"><span class="font-bold">${escapeHtml(usr.name)}:</span> ${escapeHtml(a.text)}</div>
+                  <div class="flex-1 min-w-0 text-slate-700 dark:text-slate-300 leading-snug"><span class="font-bold">${escapeHtml(usr.name)}:</span> ${escapeHtml(a.text)}</div>
                   <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(a.time)}</span>
                 </div>
               `;
@@ -2784,8 +2818,11 @@
 
       container.innerHTML = `
         <!-- Quick Shortcut Bar to Analytics & Smart Salary Calculator -->
-        <section class="grid grid-cols-2 gap-2">
-          <button type="button" id="btnBudOpenAnalytics" class="py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+        <section class="grid grid-cols-3 gap-2">
+          <button type="button" id="btnBudTransfer" class="py-2.5 px-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-sm">
+            <span>⇄ نقل ميزانية</span>
+          </button>
+          <button type="button" id="btnBudOpenAnalytics" class="py-2.5 px-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-extrabold flex items-center justify-center gap-1 shadow-sm">
             <i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>تحليل ومقارنة الأقسام</span>
           </button>
           <button type="button" id="btnBudOpenCalc" class="py-2.5 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
@@ -2953,6 +2990,45 @@
       `;
 
       document.getElementById('btnBudOpenAnalytics').addEventListener('click', () => { analyticsState.monthKey = state.activeMonthKey; analyticsState.selectedBudgetIds = null; reportsSubTab = 'analytics'; activeTab = 'reports'; renderAll(); });
+      const btnBT = document.getElementById('btnBudTransfer');
+      if (btnBT) btnBT.addEventListener('click', () => {
+        if (month.locked) { showToast('🔒 الشهر مغلق', 'warn'); return; }
+        const bList = month.budgets || [];
+        if (bList.length < 2) { showToast('يجب وجود بندين على الأقل للنقل', 'warn'); return; }
+        showModal(`
+          <div class="p-4 space-y-3">
+            <h3 class="text-sm font-black">⇄ نقل ميزانية بين بندين</h3>
+            <div class="space-y-2 text-xs">
+              <div>
+                <label class="block font-bold mb-1">من بند:</label>
+                <select id="btFrom" class="w-full p-2 rounded-xl border bg-slate-50 dark:bg-slate-900 font-bold">${bList.map(b => `<option value="${escapeHtml(b.id)}">${escapeHtml(b.name)} (مخطط: ${fmt(b.planned)})</option>`).join('')}</select>
+              </div>
+              <div>
+                <label class="block font-bold mb-1">إلى بند:</label>
+                <select id="btTo" class="w-full p-2 rounded-xl border bg-slate-50 dark:bg-slate-900 font-bold">${bList.map((b, idx) => `<option value="${escapeHtml(b.id)}" ${idx === 1 ? 'selected' : ''}>${escapeHtml(b.name)} (مخطط: ${fmt(b.planned)})</option>`).join('')}</select>
+              </div>
+              <div>
+                <label class="block font-bold mb-1">المبلغ المراد نقله (جنيه):</label>
+                <input id="btAmt" type="number" step="10" placeholder="200" class="w-full p-2 rounded-xl border bg-slate-50 dark:bg-slate-900 font-black" />
+              </div>
+            </div>
+            <button type="button" id="btnApplyBT" class="w-full py-2.5 rounded-xl bg-brand-700 text-white text-xs font-black">تأكيد النقل</button>
+          </div>
+        `);
+        document.getElementById('btnApplyBT').addEventListener('click', () => {
+          const fId = document.getElementById('btFrom').value;
+          const tId = document.getElementById('btTo').value;
+          const amt = Number(document.getElementById('btAmt').value) || 0;
+          if (fId === tId || amt <= 0) { showToast('اختر بندين مختلفين ومبلغاً صحيحاً', 'error'); return; }
+          const fb = bList.find(b => b.id === fId);
+          const tb = bList.find(b => b.id === tId);
+          if (!fb || !tb) return;
+          fb.planned = Math.max(0, BaytnaEngine.fromP(BaytnaEngine.toP(fb.planned) - BaytnaEngine.toP(amt)));
+          tb.planned = BaytnaEngine.fromP(BaytnaEngine.toP(tb.planned) + BaytnaEngine.toP(amt));
+          logActivity(`نقل ${fmt(amt)} ج من ميزانية "${fb.name}" إلى "${tb.name}"`);
+          saveState(); closeModal(); renderAll(); showToast('⇄ تم نقل الميزانية بنجاح');
+        });
+      });
       document.getElementById('btnBudOpenCalc').addEventListener('click', () => { reportsSubTab = 'calculator'; activeTab = 'reports'; renderAll(); });
       const btnZB = document.getElementById('btnZeroBasedBud');
       if (btnZB) btnZB.addEventListener('click', () => {
@@ -3138,14 +3214,28 @@
         <div class="bg-white dark:bg-slate-800 rounded-2xl p-2.5 border border-slate-200 dark:border-slate-700 shadow-sm">
           <div class="text-[10.5px] font-extrabold text-slate-400 mb-1.5">⚡ تسجيل سريع بضغطة واحدة:</div>
           <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
-            ${[
-              { label: '🥙 فطار 40 ج', amt: 40, name: 'فول وطعمية', catId: 'sandwiches_food' },
-              { label: '🛺 مواصلات 30 ج', amt: 30, name: 'مواصلات', catId: 'transport' },
-              { label: '🥛 لبن 45 ج', amt: 45, name: 'لبن بخيره / معلب', catId: 'dairy_cheese' },
-              { label: '☕ قهوة 35 ج', amt: 35, name: 'كافيه / قهوة', catId: 'snacks_drinks' },
-              { label: '🥔 خضار 100 ج', amt: 100, name: 'خضار وفاكهة', catId: 'fruits_veg' },
-              { label: '⛽ بنزين 300 ج', amt: 300, name: 'بنزين', catId: 'car_transport_pro' }
-            ].map((qt, idx) => `<button type="button" data-qtpl="${idx}" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-teal-300 text-[11px] font-extrabold border border-brand-200 dark:border-brand-800 active:scale-95 transition">${qt.label}</button>`).join('')}
+            ${(() => {
+              const freq = {};
+              (month.expenses || []).forEach(e => {
+                if (BaytnaEngine.getTxKind(e) !== 'expense') return;
+                const nm = String(e.itemName || '').trim();
+                if (!nm || nm.includes('+')) return;
+                if (!freq[nm]) freq[nm] = { count: 0, amt: Number(e.amount) || 0, name: nm, catId: e.catId || 'other' };
+                freq[nm].count++;
+              });
+              const dyn = Object.values(freq).sort((a, b) => b.count - a.count).slice(0, 5).map(x => ({
+                label: `${getCatById(x.catId).icon} ${x.name} ${x.amt} ج`, amt: x.amt, name: x.name, catId: x.catId
+              }));
+              const defaults = [
+                { label: '🥙 فطار 40 ج', amt: 40, name: 'فول وطعمية', catId: 'sandwiches_food' },
+                { label: '🛺 مواصلات 30 ج', amt: 30, name: 'مواصلات', catId: 'transport' },
+                { label: '🥛 لبن 45 ج', amt: 45, name: 'لبن بخيره / معلب', catId: 'dairy_cheese' },
+                { label: '☕ قهوة 35 ج', amt: 35, name: 'كافيه / قهوة', catId: 'snacks_drinks' },
+                { label: '🥔 خضار 100 ج', amt: 100, name: 'خضار وفاكهة', catId: 'fruits_veg' }
+              ];
+              window._dynQuickTemplates = dyn.length >= 3 ? dyn : defaults;
+              return window._dynQuickTemplates.map((qt, idx) => `<button type="button" data-qtpl="${idx}" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-teal-300 text-[11px] font-extrabold border border-brand-200 dark:border-brand-800 active:scale-95 transition">${escapeHtml(qt.label)}</button>`).join('');
+            })()}
           </div>
         </div>
         <section class="bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
@@ -3195,9 +3285,12 @@
               <button type="button" id="btnClearAdvFilters" class="py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-[11px] font-extrabold">↺ مسح الكل</button>
             </div>
           </details>
-          <div class="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-700 text-xs">
+          <div class="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-700 text-xs gap-2">
             <span class="text-slate-500 dark:text-slate-400 font-semibold">عدد النتائج: <strong>${filtered.length}</strong></span>
-            <span class="font-extrabold text-brand-700 dark:text-teal-400">الإجمالي: ${fmt(filteredTotal)} ج</span>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btnShareTodayWa" class="px-2 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[10.5px] font-extrabold">📲 ملخص اليوم</button>
+              <span class="font-extrabold text-brand-700 dark:text-teal-400">الإجمالي: ${fmt(filteredTotal)} ج</span>
+            </div>
           </div>
         </section>
 
@@ -3268,6 +3361,13 @@
       `;
 
       document.getElementById('btnJumpBasket').addEventListener('click', () => { activeTab = 'basket'; renderAll(); });
+      const waBtn = document.getElementById('btnShareTodayWa');
+      if (waBtn) waBtn.addEventListener('click', () => {
+        const tdItems = all.filter(e => e.date === todayStr && BaytnaEngine.getTxKind(e) === 'expense');
+        const listTxt = tdItems.slice(0, 10).map(e => `• ${e.itemName}: ${fmt(e.amount, true)} ج`).join('\n') || 'لا توجد مصروفات اليوم';
+        const msg = `📅 *مصروفات اليوم (${todayStr})*\nالإجمالي: *${fmt(todayTotal, true)} ج*\n\n${listTxt}`;
+        window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+      });
       const searchEl = document.getElementById('expSearchInput');
       searchEl.addEventListener('input', ev => {
         expenseFilter.search = ev.target.value;
@@ -3287,7 +3387,7 @@
         { amt: 300, name: 'بنزين', catId: 'car_transport_pro' }
       ];
       container.querySelectorAll('[data-qtpl]').forEach(btn => btn.addEventListener('click', () => {
-        const qt = quickTemplatesList[Number(btn.dataset.qtpl)];
+        const qt = (window._dynQuickTemplates || quickTemplatesList)[Number(btn.dataset.qtpl)];
         if (!qt) return;
         const nowIso = new Date().toISOString();
         const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
@@ -3550,7 +3650,7 @@
           </div>
 
           <div id="basketCustomWrap" class="${basketPickerState.isCustom ? '' : 'hidden'} flex gap-1.5">
-            <input id="basketCustomName" type="text" placeholder="اكتب اسم الصنف المخصص..." class="flex-1 px-3 py-2 text-xs bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-xl font-bold" />
+            <input id="basketCustomName" type="text" placeholder="اكتب اسم الصنف المخصص..." class="flex-1 min-w-0 px-3 py-2 text-xs bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-xl font-bold" />
             <button type="button" id="btnAddBasketCustom" class="px-3 py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold shrink-0">إضافة</button>
           </div>
 
@@ -3572,7 +3672,7 @@
           ` : ''}
 
           <div class="flex gap-1.5">
-            <input id="basketNoteInput" type="text" placeholder="ملاحظة / كمية (اختياري)..." class="flex-1 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
+            <input id="basketNoteInput" type="text" placeholder="ملاحظة / كمية (اختياري)..." class="flex-1 min-w-0 px-3 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
             <button type="button" id="btnAddBasketItem" class="px-4 py-2 rounded-xl bg-brand-700 text-white text-xs font-extrabold shrink-0">
               ${selList.length > 0 ? `+ للسلة (${selList.length})` : '+ للسلة'}
             </button>
@@ -4227,6 +4327,30 @@
           </section>
         </div>
 
+        ${(() => {
+          const ptList = BaytnaEngine.calcPriceTracker(state.months);
+          if (!ptList.length) return '';
+          return `
+            <section class="ft-card p-4 space-y-2.5 tabular-nums">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-black">📈 متتبع تغير الأسعار (السلع المتكررة)</h3>
+                <span class="text-[11px] text-slate-400">آخر سعر مقابل المتوسط</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                ${ptList.map(p => `
+                  <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                      <div class="font-extrabold truncate">${escapeHtml(p.name)} <span class="text-[10px] text-slate-400">(${p.count}×)</span></div>
+                      <div class="text-[10.5px] text-slate-500">المتوسط: ${fmt(p.avg)} ج ← الأخير: <strong>${fmt(p.latest)} ج</strong></div>
+                    </div>
+                    <span class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-black ${p.pct > 5 ? 'bg-rose-100 text-rose-700' : p.pct < -5 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-700'}">${p.pct > 0 ? '+' : ''}${p.pct}%</span>
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          `;
+        })()}
+
         <section class="ft-card p-4 space-y-2.5 tabular-nums">
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-black">🗓️ الخريطة الحرارية للإنفاق اليومي (اضغط على أي يوم)</h3>
@@ -4552,8 +4676,8 @@
             </summary>
             <div class="mt-2.5 space-y-2">
               <div class="flex gap-2">
-                <button type="button" id="btnAnaSelAll" class="flex-1 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold">تحديد الكل</button>
-                <button type="button" id="btnAnaSelNone" class="flex-1 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold">إلغاء التحديد</button>
+                <button type="button" id="btnAnaSelAll" class="flex-1 min-w-0 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-bold">تحديد الكل</button>
+                <button type="button" id="btnAnaSelNone" class="flex-1 min-w-0 py-1 rounded-lg bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-[11px] font-bold">إلغاء التحديد</button>
               </div>
               <div class="grid grid-cols-2 gap-1.5 max-h-44 overflow-y-auto pt-1">
                 ${typeFilteredBudgets.map(b => `
@@ -5317,17 +5441,17 @@
         const keys = Object.keys(state.months || {}).sort();
         const curIdx = keys.indexOf(month.key);
         if (curIdx <= 0) {
-          return { text: 'لا يوجد شهر سابق مسجل للمقارنة مع ' + month.name + ' حالياً.', cards: [] };
+          return { text: 'لا يوجد شهر سابق مسجل للمقارنة مع ' + (month.label || month.name || '') + ' حالياً.', cards: [] };
         }
         const prevM = state.months[keys[curIdx - 1]];
         const prevS = calcMonthSummary(prevM);
         const diff = sum.totalSpent - prevS.totalSpent;
         const pctDiff = prevS.totalSpent > 0 ? Math.round((diff / prevS.totalSpent) * 100) : 0;
         return {
-          text: `مقارنة ${month.name} بالشهر السابق (${prevM.name}): ${diff > 0 ? 'الصرف زاد بمقدار ' + fmt(diff) : diff < 0 ? 'وفرتم ' + fmt(Math.abs(diff)) : 'نفس مستوى الصرف تماماً'}.`,
+          text: `مقارنة ${(month.label || month.name || '')} بالشهر السابق (${(prevM.label || prevM.name || '')}): ${diff > 0 ? 'الصرف زاد بمقدار ' + fmt(diff) : diff < 0 ? 'وفرتم ' + fmt(Math.abs(diff)) : 'نفس مستوى الصرف تماماً'}.`,
           cards: [
-            { label: month.name, value: fmt(sum.totalSpent), tone: 'brand' },
-            { label: prevM.name, value: fmt(prevS.totalSpent), tone: 'slate' },
+            { label: (month.label || month.name || ''), value: fmt(sum.totalSpent), tone: 'brand' },
+            { label: (prevM.label || prevM.name || ''), value: fmt(prevS.totalSpent), tone: 'slate' },
             { label: 'الفرق', value: (diff > 0 ? '+' : '') + fmt(diff) + (prevS.totalSpent > 0 ? ` (${pctDiff > 0 ? '+' : ''}${pctDiff}%)` : ''), tone: diff > 0 ? 'rose' : 'emerald' }
           ]
         };
@@ -5357,7 +5481,7 @@
         const topExp = [...data.expenses].sort((a, b) => (Number(b.amount) || 0) - (Number(a.amount) || 0))[0];
         return {
           text: topCat
-            ? `أكثر قسم صرفتم فيه في ${month.name} هو "${topCat.icon} ${topCat.name}" بإجمالي ${fmt(topCatVal)}${topExp ? `، وأعلى حركة فردية كانت "${topExp.itemName || topExp.note || 'مصروف'}" بمبلغ ${fmt(topExp.amount)}.` : '.'}`
+            ? `أكثر قسم صرفتم فيه في ${(month.label || month.name || '')} هو "${topCat.icon} ${topCat.name}" بإجمالي ${fmt(topCatVal)}${topExp ? `، وأعلى حركة فردية كانت "${topExp.itemName || topExp.note || 'مصروف'}" بمبلغ ${fmt(topExp.amount)}.` : '.'}`
             : 'لا توجد مصروفات مسجلة في هذا النطاق بعد.',
           cards: topCat ? [
             { label: 'أعلى قسم', value: `${topCat.name} (${fmt(topCatVal)})`, tone: 'brand' },
@@ -5378,13 +5502,13 @@
         const unspent = rows.filter(r => !r.skipped && r.actual === 0 && r.planned > 0);
         if (/اتخطي|تجاوز/.test(q)) {
           return {
-            text: over.length ? `يوجد ${over.length} بند تجاوز المخطط في ${month.name}:` : `ممتاز! لا يوجد أي بند تجاوز الميزانية المخططة في ${month.name}.`,
+            text: over.length ? `يوجد ${over.length} بند تجاوز المخطط في ${(month.label || month.name || '')}:` : `ممتاز! لا يوجد أي بند تجاوز الميزانية المخططة في ${(month.label || month.name || '')}.`,
             cards: [{ label: 'بنود متجاوزة', value: over.length + ' بند', tone: over.length ? 'rose' : 'emerald' }],
             items: over.slice(0, 6).map(r => ({ title: r.budget.name, sub: `مخطط ${fmt(r.planned)} • فعلي ${fmt(r.actual)}`, amount: '+' + fmt(r.actual - r.planned) }))
           };
         }
         return {
-          text: `حالة البنود في ${month.name}: ${unspent.length} بند لم يُصرف بعد، و${skipped.length} بند تم تجميده هذا الشهر.`,
+          text: `حالة البنود في ${(month.label || month.name || '')}: ${unspent.length} بند لم يُصرف بعد، و${skipped.length} بند تم تجميده هذا الشهر.`,
           cards: [
             { label: 'لم يُصرف بعد', value: unspent.length + ' بند', tone: 'amber' },
             { label: 'مؤجل هذا الشهر', value: skipped.length + ' بند', tone: 'slate' }
@@ -5396,7 +5520,7 @@
       // 8. 50/30/20 / Financial advice / Daily average & Forecast
       if (/متوسط|يومي|توقع|نهايه الشهر|نصيحه|وضعي|50|30|20/.test(q)) {
         return {
-          text: `مؤشرات الأداء المالي لشهر ${month.name}:`,
+          text: `مؤشرات الأداء المالي لشهر ${(month.label || month.name || '')}:`,
           cards: [
             { label: 'المتوسط اليومي', value: fmt(sum.dailyAverage), tone: 'brand' },
             { label: 'توقع نهاية الشهر (تقديري)', value: fmt(sum.forecastedEndBalance), tone: sum.forecastedEndBalance >= 0 ? 'emerald' : 'rose' },
@@ -5435,7 +5559,7 @@
         const planned = Number(matchedBudget.planned) || 0;
         const rem = planned - actual;
         return {
-          text: `تفاصيل بند "${matchedBudget.name}" في ${month.name}:`,
+          text: `تفاصيل بند "${matchedBudget.name}" في ${(month.label || month.name || '')}:`,
           cards: [
             { label: 'المخطط', value: fmt(planned), tone: 'slate' },
             { label: 'المصروف الفعلي', value: fmt(actual), tone: 'brand' },
@@ -5487,7 +5611,7 @@
       if (matchedCat) {
         const catTotal = sum.byCat[matchedCat.id] || 0;
         return {
-          text: `إجمالي مصروفات قسم "${matchedCat.icon} ${matchedCat.name}" في ${month.name}: ${fmt(catTotal)}.`,
+          text: `إجمالي مصروفات قسم "${matchedCat.icon} ${matchedCat.name}" في ${(month.label || month.name || '')}: ${fmt(catTotal)}.`,
           cards: [
             { label: 'إجمالي القسم', value: fmt(catTotal), tone: 'brand' },
             { label: 'من المصروفات', value: (sum.totalSpent > 0 ? Math.round((catTotal / sum.totalSpent) * 100) : 0) + '%', tone: 'slate' }
@@ -5531,7 +5655,7 @@
               <div class="w-9 h-9 rounded-xl bg-teal-500/25 border border-teal-400/40 flex items-center justify-center text-lg shrink-0">🤖</div>
               <div class="min-w-0">
                 <div class="text-xs font-extrabold truncate">بوت بيتنا الذكي للمصروفات</div>
-                <div class="text-[10px] text-teal-200 truncate">النطاق: ${aiBotState.scope === 'all' ? 'كل الشهور المسجلة' : escapeHtml(month.name)}</div>
+                <div class="text-[10px] text-teal-200 truncate">النطاق: ${aiBotState.scope === 'all' ? 'كل الشهور المسجلة' : escapeHtml((month.label || month.name || ''))}</div>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -5542,7 +5666,7 @@
           </div>
 
           <!-- Messages Feed -->
-          <div id="aiBotFeed" class="flex-1 overflow-y-auto p-3 space-y-3 bg-slate-50/70 dark:bg-slate-900/50">
+          <div id="aiBotFeed" class="flex-1 min-w-0 overflow-y-auto p-3 space-y-3 bg-slate-50/70 dark:bg-slate-900/50">
             ${aiBotState.messages.map(m => {
               if (m.role === 'user') {
                 return `
@@ -5599,7 +5723,7 @@
           <!-- Input Bar -->
           <form id="aiBotForm" class="p-2.5 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center gap-1.5 shrink-0">
             <button type="button" id="btnBotVoice" title="إدخال صوتي بالعربي" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0 text-sm">🎤</button>
-            <input id="aiBotInput" type="text" autocomplete="off" placeholder="اسأل عن أي مصروف، قسم، ديون، أو عملية حسابية..." class="flex-1 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs outline-none focus:border-brand-600" />
+            <input id="aiBotInput" type="text" autocomplete="off" placeholder="اسأل عن أي مصروف، قسم، ديون، أو عملية حسابية..." class="flex-1 min-w-0 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs outline-none focus:border-brand-600" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-extrabold shrink-0 active:scale-95 transition">إرسال</button>
           </form>
         </div>
@@ -5740,7 +5864,7 @@
             </div>
           </div>
           <div class="flex gap-2 pt-1">
-            <button type="button" id="btnSaveEditDebt" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ التعديلات</button>
+            <button type="button" id="btnSaveEditDebt" class="flex-1 min-w-0 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ التعديلات</button>
             <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
           </div>
         </div>
@@ -5882,7 +6006,7 @@
             <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">💸 سداد دين: ${escapeHtml(d.name || d.title || '')}</h3>
             <input id="pdebtPayInp" type="number" step="0.01" value="${rem}" class="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm font-bold" />
             <div class="flex gap-2">
-              <button type="button" id="pdebtPayOk" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">تأكيد السداد</button>
+              <button type="button" id="pdebtPayOk" class="flex-1 min-w-0 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">تأكيد السداد</button>
               <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
             </div>
           </div>
@@ -5919,8 +6043,8 @@
             <h3 class="text-sm font-extrabold text-rose-600">🗑️ حذف الدين</h3>
             <p class="text-xs text-slate-600 dark:text-slate-300">هل أنت متأكد من حذف "${escapeHtml(d.name || d.title || '')}"؟</p>
             <div class="flex gap-2">
-              <button type="button" id="pdebtDelOk" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">نعم، احذف</button>
-              <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
+              <button type="button" id="pdebtDelOk" class="flex-1 min-w-0 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">نعم، احذف</button>
+              <button type="button" onclick="closeModal()" class="flex-1 min-w-0 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
             </div>
           </div>
         `);
@@ -5992,7 +6116,7 @@
             <h3 class="text-sm font-extrabold text-emerald-700">+ إيداع في الحصالة: ${escapeHtml(gName)}</h3>
             <input id="pgoalAddInp" type="number" step="0.01" value="500" class="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm font-bold" />
             <div class="flex gap-2">
-              <button type="button" id="pgoalAddOk" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">إيداع</button>
+              <button type="button" id="pgoalAddOk" class="flex-1 min-w-0 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">إيداع</button>
               <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
             </div>
           </div>
@@ -6015,7 +6139,7 @@
             <h3 class="text-sm font-extrabold text-amber-700">- سحب من الحصالة: ${escapeHtml(gName)}</h3>
             <input id="pgoalSubInp" type="number" step="0.01" value="200" class="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm font-bold" />
             <div class="flex gap-2">
-              <button type="button" id="pgoalSubOk" class="flex-1 py-2.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold">سحب</button>
+              <button type="button" id="pgoalSubOk" class="flex-1 min-w-0 py-2.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold">سحب</button>
               <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
             </div>
           </div>
@@ -6038,7 +6162,7 @@
             <input id="pgoalEditTitle" type="text" value="${escapeHtml(g.name || g.title || '')}" placeholder="اسم الهدف" class="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-bold" />
             <input id="pgoalEditTarget" type="number" step="0.01" value="${Number(g.target) || 0}" placeholder="المبلغ المستهدف" class="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-bold" />
             <div class="flex gap-2">
-              <button type="button" id="pgoalEditOk" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ التعديل</button>
+              <button type="button" id="pgoalEditOk" class="flex-1 min-w-0 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ التعديل</button>
               <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
             </div>
           </div>
@@ -6059,8 +6183,8 @@
             <h3 class="text-sm font-extrabold text-rose-600">🗑️ حذف هدف الادخار</h3>
             <p class="text-xs text-slate-600 dark:text-slate-300">هل أنت متأكد من حذف "${escapeHtml(g.name || g.title || '')}"؟</p>
             <div class="flex gap-2">
-              <button type="button" id="pgoalDelOk" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">نعم، احذف</button>
-              <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
+              <button type="button" id="pgoalDelOk" class="flex-1 min-w-0 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">نعم، احذف</button>
+              <button type="button" onclick="closeModal()" class="flex-1 min-w-0 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
             </div>
           </div>
         `);
@@ -6094,7 +6218,7 @@
                 </div>
                 <div class="h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>
                 <div class="flex gap-1.5">
-                  <button type="button" data-ch-inc="${escapeHtml(ch.id)}" class="flex-1 py-1 rounded-lg bg-emerald-600 text-white text-[10.5px] font-extrabold">+1 يوم التزام ✅</button>
+                  <button type="button" data-ch-inc="${escapeHtml(ch.id)}" class="flex-1 min-w-0 py-1 rounded-lg bg-emerald-600 text-white text-[10.5px] font-extrabold">+1 يوم التزام ✅</button>
                   <button type="button" data-ch-del="${escapeHtml(ch.id)}" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-[10.5px] font-bold">حذف</button>
                 </div>
               </div>
@@ -6110,7 +6234,7 @@
             <input id="chTitle" type="text" placeholder="مثال: 10 أيام بدون كافيهات" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
             <input id="chDays" type="number" value="14" placeholder="عدد الأيام" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
             <div class="flex gap-2">
-              <button type="button" id="chSave" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
+              <button type="button" id="chSave" class="flex-1 min-w-0 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
               <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
             </div>
           </div>
@@ -6138,7 +6262,7 @@
     function renderRecurringTab(container) {
       const month = getCurrentMonth();
       const sum = calcMonthSummary(month);
-      const fixedBudgets = (month.budgets || []).filter(b => b.isFixed);
+      const fixedBudgets = (month.budgets || []).filter(b => b.type === 'fixed' || b.isFixed);
       const totalFixed = fixedBudgets.reduce((a, b) => a + (b.skippedThisMonth ? 0 : (Number(b.planned) || 0)), 0);
       const paidFixed = fixedBudgets.reduce((a, b) => a + ((sum.byBudget[b.id] || 0) > 0 ? (sum.byBudget[b.id] || 0) : 0), 0);
       const unpaidList = fixedBudgets.filter(b => !b.skippedThisMonth && (sum.byBudget[b.id] || 0) === 0);
@@ -6148,7 +6272,7 @@
           <div class="flex items-center justify-between">
             <div>
               <h2 class="text-base font-black">🔁 الالتزامات والاشتراكات المتكررة</h2>
-              <p class="text-[11px] text-sky-100">فواتير وإيجار واشتراكات شهر ${escapeHtml(month.name)}</p>
+              <p class="text-[11px] text-sky-100">فواتير وإيجار واشتراكات شهر ${escapeHtml((month.label || month.name || ''))}</p>
             </div>
             <button type="button" id="btnRecAdd" class="px-3 py-1.5 rounded-xl bg-white text-indigo-800 text-xs font-extrabold">+ التزام جديد</button>
           </div>
@@ -6190,7 +6314,7 @@
         <section class="bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2">
           <div class="text-xs font-extrabold text-slate-700 dark:text-slate-200">⚡ إضافة فاتورة ثابتة سريعة</div>
           <div class="flex gap-1.5">
-            <input id="recQuickName" type="text" placeholder="كهرباء، إنترنت، إيجار..." class="flex-1 px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            <input id="recQuickName" type="text" placeholder="كهرباء، إنترنت، إيجار..." class="flex-1 min-w-0 px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
             <input id="recQuickAmt" type="number" placeholder="المبلغ" class="w-20 px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
             <button type="button" id="btnRecQuickSave" class="px-3 py-2 rounded-xl bg-brand-700 text-white text-xs font-extrabold">+</button>
           </div>
@@ -6241,7 +6365,7 @@
               <input id="mtBurn" type="number" step="0.01" placeholder="المعدل اليومي" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
             </div>
             <div class="flex gap-2">
-              <button type="button" id="mtSave" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
+              <button type="button" id="mtSave" class="flex-1 min-w-0 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
               <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
             </div>
           </div>
@@ -6334,7 +6458,7 @@
 
       container.innerHTML = `
         <section class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm text-center space-y-3">
-          <div class="text-xs font-extrabold text-slate-500">🩺 صحة ميزانيتك — ${escapeHtml(month.name)}</div>
+          <div class="text-xs font-extrabold text-slate-500">🩺 صحة ميزانيتك — ${escapeHtml((month.label || month.name || ''))}</div>
           <div class="relative w-32 h-32 mx-auto flex items-center justify-center rounded-full" style="background: conic-gradient(${scoreColor} ${score * 3.6}deg, #e2e8f0 0deg);">
             <div class="w-24 h-24 rounded-full bg-white dark:bg-slate-800 flex flex-col items-center justify-center">
               <div class="text-3xl font-black" style="color:${scoreColor}">${score}</div>
@@ -6409,6 +6533,8 @@
               <div class="flex items-center gap-1 shrink-0">
                 <button type="button" data-w-eye="${escapeHtml(w.id)}" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-xs" title="إخفاء/إظهار الرصيد">${isMasked ? '🙈' : '👁️'}</button>
                 <button type="button" data-w-edit="${escapeHtml(w.id)}" class="px-2 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-[11px] font-bold">تعديل</button>
+                <button type="button" data-w-rec="${escapeHtml(w.id)}" class="px-2 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">⚖️ تسوية</button>
+                <button type="button" data-w-ledger="${escapeHtml(w.id)}" class="px-2 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">📜 السجل</button>
                 ${!w.isDefault ? `<button type="button" data-w-def="${escapeHtml(w.id)}" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 text-[10px] font-bold">افتراضي</button>` : ''}
               </div>
             </div>
@@ -6418,14 +6544,57 @@
         <button type="button" id="btnTransferWallet" class="w-full py-2.5 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-extrabold">🔁 تحويل رصيد بين محفظتين</button>
       `;
 
-      document.getElementById('btnAddWallet').addEventListener('click', () => {
+      container.querySelectorAll('[data-w-rec]').forEach(btn => btn.addEventListener('click', () => {
+        const w = wallets.find(x => x.id === btn.dataset.wRec);
+        if (!w) return;
+        showModal(`
+          <div class="p-4 space-y-3">
+            <h3 class="text-sm font-black">⚖️ تسوية جرد رصيد "${escapeHtml(w.name)}"</h3>
+            <p class="text-[11px] text-slate-500">الرصيد المسجل حالياً: <strong>${fmt(w.balance)} ج</strong> (التسوية تعدل الرصيد الفعلي دون احتسابه كمصروف)</p>
+            <input id="recActualBal" type="number" step="0.01" value="${Number(w.balance) || 0}" class="w-full px-3 py-2.5 text-sm font-black rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+            <button type="button" id="btnApplyWRec" class="w-full py-2.5 rounded-xl bg-brand-700 text-white text-xs font-black">اعتماد الرصيد الفعلي</button>
+          </div>
+        `);
+        document.getElementById('btnApplyWRec').addEventListener('click', () => {
+          const actual = Number(document.getElementById('recActualBal').value);
+          if (!Number.isFinite(actual)) return;
+          const diff = BaytnaEngine.fromP(BaytnaEngine.toP(actual) - BaytnaEngine.toP(w.balance));
+          w.balance = actual;
+          logActivity(`سوّى رصيد "${w.name}" إلى ${fmt(actual)} ج (فرق ${fmt(diff)} ج)`);
+          saveState(); closeModal(); renderAll(); showToast('⚖️ تمت تسوية رصيد المحفظة');
+        });
+      }));
+            container.querySelectorAll('[data-w-ledger]').forEach(btn => btn.addEventListener('click', () => {
+        const w = wallets.find(x => x.id === btn.dataset.wLedger);
+        if (!w) return;
+        const m = getCurrentMonth();
+        const txs = (m.expenses || []).filter(e => e.walletId === w.id || e.fromWalletId === w.id || e.toWalletId === w.id);
+        showModal(`
+          <div class="p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black">📜 كشف حركة "${escapeHtml(w.name)}"</h3>
+              <button type="button" onclick="closeModal()" class="text-xs font-bold text-slate-400">إغلاق</button>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 flex justify-between text-xs font-bold">
+              <span>الرصيد الحالي:</span><strong>${fmt(w.balance)} ج</strong>
+            </div>
+            <div class="max-h-[52vh] overflow-y-auto divide-y divide-slate-100 dark:divide-slate-700 text-xs">
+              ${txs.length === 0 ? '<div class="py-6 text-center text-slate-400">لا توجد حركات مرتبطة بهذه المحفظة في هذا الشهر</div>' : txs.map(e => {
+                const isIn = (e.toWalletId === w.id) || BaytnaEngine.getTxKind(e) === 'refund';
+                return `<div class="py-2 flex justify-between items-center gap-2"><div><div class="font-bold">${escapeHtml(e.itemName)}</div><div class="text-[10px] text-slate-400">${escapeHtml(e.date)} • ${BaytnaEngine.getTxKind(e)}</div></div><span class="font-black ${isIn ? 'text-emerald-600' : 'text-rose-600'}">${isIn ? '+' : '−'}${fmt(e.amount)} ج</span></div>`;
+              }).join('')}
+            </div>
+          </div>
+        `);
+      }));
+            document.getElementById('btnAddWallet').addEventListener('click', () => {
         showModal(`
           <div class="p-4 space-y-3">
             <h3 class="text-sm font-extrabold">+ إضافة محفظة / حساب جديد</h3>
             <input id="nwName" type="text" placeholder="الاسم (مثال: حساب توفير، فودافون كاش...)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
             <input id="nwBal" type="number" step="0.01" placeholder="الرصيد الحالي (ج)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
             <div class="flex gap-2">
-              <button type="button" id="nwSave" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
+              <button type="button" id="nwSave" class="flex-1 min-w-0 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
               <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
             </div>
           </div>
@@ -6447,7 +6616,7 @@
             <h3 class="text-sm font-extrabold">✏️ تعديل رصيد: ${escapeHtml(w.name)}</h3>
             <input id="ewBal" type="number" step="0.01" value="${Number(w.balance) || 0}" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
             <div class="flex gap-2">
-              <button type="button" id="ewSave" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
+              <button type="button" id="ewSave" class="flex-1 min-w-0 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
               <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
             </div>
           </div>
@@ -6477,7 +6646,7 @@
             <select id="trTo" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold">${wallets.map((w, i) => `<option value="${escapeHtml(w.id)}" ${i === 1 ? 'selected' : ''}>إلى: ${escapeHtml(w.name)} (${fmt(w.balance)} ج)</option>`).join('')}</select>
             <input id="trAmt" type="number" step="0.01" placeholder="المبلغ (ج)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
             <div class="flex gap-2">
-              <button type="button" id="trOk" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">تنفيذ التحويل</button>
+              <button type="button" id="trOk" class="flex-1 min-w-0 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">تنفيذ التحويل</button>
               <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
             </div>
           </div>
@@ -6620,7 +6789,7 @@
             </div>
             <input id="ngTurn" type="text" placeholder="موعد/ترتيب القبض (مثال: شهر 5)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
             <div class="flex gap-2">
-              <button type="button" id="ngSave" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
+              <button type="button" id="ngSave" class="flex-1 min-w-0 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
               <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
             </div>
           </div>
@@ -6745,7 +6914,7 @@
               <input id="asPrice" type="number" step="0.01" placeholder="السعر الحالي للوحدة (ج)" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
             </div>
             <div class="flex gap-2">
-              <button type="button" id="asSave" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
+              <button type="button" id="asSave" class="flex-1 min-w-0 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
               <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
             </div>
           </div>
@@ -6922,7 +7091,7 @@
                 </div>
                 <div class="h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-teal-600" style="width:${pct}%"></div></div>
                 <div class="flex gap-1.5">
-                  <button type="button" data-sf-add="${escapeHtml(f.id)}" class="flex-1 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold">+ إضافة قسط الشهر (${fmt(perM)} ج)</button>
+                  <button type="button" data-sf-add="${escapeHtml(f.id)}" class="flex-1 min-w-0 py-1.5 rounded-xl bg-emerald-600 text-white text-[11px] font-extrabold">+ إضافة قسط الشهر (${fmt(perM)} ج)</button>
                   <button type="button" data-sf-del="${escapeHtml(f.id)}" class="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-[11px] font-bold">حذف</button>
                 </div>
               </div>
@@ -6941,7 +7110,7 @@
               <input id="sfMonths" type="number" value="6" placeholder="بعد كام شهر؟" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
             </div>
             <div class="flex gap-2">
-              <button type="button" id="sfSave" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
+              <button type="button" id="sfSave" class="flex-1 min-w-0 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
               <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
             </div>
           </div>
@@ -7059,7 +7228,7 @@
       const sum = calcMonthSummary(month);
       const debtSum = calcDebtTotals();
       const pendingShop = (state.shoppingList || []).filter(i => !i.done).length;
-      const unpaidFixed = (month.budgets || []).filter(b => b.isFixed && !b.skippedThisMonth && (sum.byBudget[b.id] || 0) === 0).length;
+      const unpaidFixed = (month.budgets || []).filter(b => (b.type === 'fixed' || b.isFixed) && !b.skippedThisMonth && (sum.byBudget[b.id] || 0) === 0).length;
       const unreadChat = getUnreadChatCount();
 
       const sections = [
@@ -7420,8 +7589,8 @@
       });
       document.getElementById('btnPullFirebase').addEventListener('click', () => pullFromFirebase(true));
       document.getElementById('btnCopyRules').addEventListener('click', () => {
-        copyTextSafe('{\n  "rules": {\n    ".read": true,\n    ".write": true\n  }\n}');
-        showToast('تم نسخ كود Rules');
+        copyTextSafe('{\n  "rules": {\n    ".read": "auth != null",\n    ".write": "auth != null"\n  }\n}');
+        showToast('🔒 تم نسخ قواعد الحماية (تتطلب Firebase Auth)');
       });
       document.getElementById('btnCopySyncCode').addEventListener('click', () => {
         copyTextSafe(btoa(unescape(encodeURIComponent(JSON.stringify(getSanitizedStateForExport())))));
@@ -7468,6 +7637,50 @@
     // =========================================================================
     // 11. MODALS (MINI CHAT, ALL ACTIVITY, MONTHS MANAGER, DEBTS, EXPENSE, BUDGET, INCOME, BUY BASKET)
     // =========================================================================
+
+    function openGlobalSearchModal() {
+      showModal(`
+        <div class="p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-black">🔍 بحث شامل في التطبيق</h3>
+            <button type="button" onclick="closeModal()" class="p-1.5 rounded-full bg-slate-100 dark:bg-slate-700 text-xs">✕</button>
+          </div>
+          <input id="globalSearchInp" type="text" autofocus placeholder="ابحث عن مصروف، دين، صنف في السلة، أو بند..." class="w-full px-3 py-2.5 text-xs font-bold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+          <div id="globalSearchRes" class="max-h-[55vh] overflow-y-auto space-y-2 text-xs">
+            <div class="text-center py-4 text-slate-400">اكتب للبحث الفوري عبر المصروفات، البنود، السلة، والديون</div>
+          </div>
+        </div>
+      `);
+      const inp = document.getElementById('globalSearchInp');
+      const resBox = document.getElementById('globalSearchRes');
+      inp.addEventListener('input', () => {
+        const q = inp.value.trim().toLowerCase();
+        if (!q) { resBox.innerHTML = '<div class="text-center py-4 text-slate-400">اكتب للبحث...</div>'; return; }
+        const m = getCurrentMonth();
+        const exps = (m.expenses || []).filter(e => `${e.itemName || ''} ${e.note || ''} ${e.subName || ''}`.toLowerCase().includes(q)).slice(0, 8);
+        const buds = (m.budgets || []).filter(b => (b.name || '').toLowerCase().includes(q)).slice(0, 5);
+        const basket = (state.shoppingList || []).filter(s => (s.name || '').toLowerCase().includes(q)).slice(0, 5);
+        const debts = ((state.debt && state.debt.items) || []).filter(d => (d.name || d.title || '').toLowerCase().includes(q)).slice(0, 5);
+        let out = '';
+        if (exps.length) {
+          out += '<div class="text-[10px] font-black text-slate-400">المصروفات</div>' + exps.map(e => `<button type="button" data-gs-tab="expenses" class="w-full text-right p-2 rounded-xl bg-slate-50 dark:bg-slate-800 flex justify-between"><span>${escapeHtml(e.itemName)} <span class="text-slate-400">(${escapeHtml(e.date)})</span></span><strong>${fmt(e.amount)} ج</strong></button>`).join('');
+        }
+        if (buds.length) {
+          out += '<div class="text-[10px] font-black text-slate-400 mt-2">بنود الميزانية</div>' + buds.map(b => `<button type="button" data-gs-tab="budget" class="w-full text-right p-2 rounded-xl bg-teal-50 dark:bg-teal-950/30 flex justify-between"><span>${escapeHtml(b.name)}</span><strong>مخطط: ${fmt(b.planned)} ج</strong></button>`).join('');
+        }
+        if (basket.length) {
+          out += '<div class="text-[10px] font-black text-slate-400 mt-2">سلة الطلبات</div>' + basket.map(s => `<button type="button" data-gs-tab="basket" class="w-full text-right p-2 rounded-xl bg-amber-50 dark:bg-amber-950/30 flex justify-between"><span>${escapeHtml(s.name)}</span><span>${s.done ? 'تم ✅' : 'بالانتظار'}</span></button>`).join('');
+        }
+        if (debts.length) {
+          out += '<div class="text-[10px] font-black text-slate-400 mt-2">الديون والأقساط</div>' + debts.map(d => `<button type="button" data-gs-tab="debts" class="w-full text-right p-2 rounded-xl bg-rose-50 dark:bg-rose-950/30 flex justify-between"><span>${escapeHtml(d.name || d.title)}</span><strong>متبقي: ${fmt(Math.max(0, d.total - (d.paid || 0)))} ج</strong></button>`).join('');
+        }
+        resBox.innerHTML = out || '<div class="text-center py-6 text-slate-400">لا توجد نتائج مطابقة</div>';
+        resBox.querySelectorAll('[data-gs-tab]').forEach(b => b.addEventListener('click', () => {
+          closeModal(); activeTab = b.dataset.gsTab; renderAll();
+        }));
+      });
+    }
+
     function showModal(html) {
       const mc = document.getElementById('modalContainer');
       mc.className = 'modal-backdrop';
@@ -7521,7 +7734,7 @@
         </div>
 
         <div class="flex gap-2">
-          <input id="chatTextInput" type="text" placeholder="اكتب رسالتك هنا..." class="flex-1 px-3 py-2.5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold focus:outline-none focus:border-brand-600" />
+          <input id="chatTextInput" type="text" placeholder="اكتب رسالتك هنا..." class="flex-1 min-w-0 px-3 py-2.5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold focus:outline-none focus:border-brand-600" />
           <button type="button" id="btnSendChat" class="px-4 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold shrink-0">إرسال</button>
         </div>
       `);
@@ -7573,7 +7786,7 @@
             return `
               <div class="flex items-start gap-2 text-xs p-2 rounded-xl bg-slate-50 dark:bg-slate-900/60">
                 <span class="w-6 h-6 rounded-full text-[10px] font-bold text-white flex items-center justify-center shrink-0" style="background:${usr.color}">${escapeHtml(usr.avatar)}</span>
-                <div class="flex-1 text-slate-700 dark:text-slate-200"><span class="font-bold">${escapeHtml(usr.name)}:</span> ${escapeHtml(a.text)}</div>
+                <div class="flex-1 min-w-0 text-slate-700 dark:text-slate-200"><span class="font-bold">${escapeHtml(usr.name)}:</span> ${escapeHtml(a.text)}</div>
                 <span class="text-[10px] text-slate-400 shrink-0">${escapeHtml(a.time)}</span>
               </div>
             `;
@@ -7689,7 +7902,7 @@
                   <span class="text-slate-500">الهدف: ${fmt(g.target)} ج</span>
                 </div>
                 <div class="flex gap-1.5 pt-1.5 border-t border-slate-100 dark:border-slate-700">
-                  <input type="number" inputmode="decimal" data-dep-inp="${escapeHtml(g.id)}" placeholder="مبلغ الإيداع (ج)" class="flex-1 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-bold" />
+                  <input type="number" inputmode="decimal" data-dep-inp="${escapeHtml(g.id)}" placeholder="مبلغ الإيداع (ج)" class="flex-1 min-w-0 px-2.5 py-1.5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg font-bold" />
                   <button type="button" data-dep-btn="${escapeHtml(g.id)}" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-extrabold">+ إيداع</button>
                   <button type="button" data-del-goal="${escapeHtml(g.id)}" class="p-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 text-rose-600"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                 </div>
@@ -8038,7 +8251,7 @@
         <!-- 2. Amount Input + Quick Chips -->
         
           <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-900 p-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-600">
-            <label class="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-extrabold text-brand-700 dark:text-teal-300 cursor-pointer">
+            <label class="flex-1 min-w-0 flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-extrabold text-brand-700 dark:text-teal-300 cursor-pointer">
               <span>📷 مسح فاتورة / QR</span>
               <input id="expReceiptInput" type="file" accept="image/*" capture="environment" class="hidden" />
             </label>
@@ -8061,8 +8274,13 @@
             <button type="button" id="btnApplySmsParse" class="w-full py-1.5 rounded-lg bg-sky-600 text-white text-[11px] font-extrabold">استخراج المبلغ والمتجر تلقائياً</button>
           </div>
 <div class="mb-3">
+          <div class="grid grid-cols-2 gap-1.5 mb-2 p-1 bg-slate-100 dark:bg-slate-900 rounded-xl">
+            <button type="button" id="btnKindExp" class="py-1.5 rounded-lg text-xs font-extrabold transition ${!(existingExp && (existingExp.kind === 'refund' || existingExp.isRefund)) ? 'bg-white dark:bg-slate-800 text-rose-600 shadow-sm' : 'text-slate-500'}">💸 شراء / مصروف</button>
+            <button type="button" id="btnKindRef" class="py-1.5 rounded-lg text-xs font-extrabold transition ${(existingExp && (existingExp.kind === 'refund' || existingExp.isRefund)) ? 'bg-white dark:bg-slate-800 text-emerald-600 shadow-sm' : 'text-slate-500'}">↩️ استرداد / كاش باك</button>
+          </div>
+          <input id="expIsRefundFlag" type="hidden" value="${(existingExp && (existingExp.kind === 'refund' || existingExp.isRefund)) ? '1' : '0'}" />
           <div class="flex items-center justify-between mb-1">
-            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">إجمالي المبلغ المدفوع (جنيه)</label>
+            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">إجمالي المبلغ (جنيه)</label>
             <button type="button" id="btnToggleMiniCalc" class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-brand-50 dark:bg-brand-900/50 text-brand-700 dark:text-teal-300">🧮 آلة حاسبة</button>
           </div>
           <input id="expAmountInput" type="number" inputmode="decimal" step="0.5" value="${existingExp ? existingExp.amount : ''}" placeholder="0" class="w-full px-3.5 py-2.5 text-xl font-extrabold text-brand-800 dark:text-teal-300 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-brand-600" />
@@ -8106,7 +8324,7 @@
         <div id="customItemWrap" class="${isCustomOther ? '' : 'hidden'} mb-2.5">
           <label class="block text-[11px] font-bold text-amber-700 dark:text-amber-300 mb-1">✏️ اكتب صنف مخصص واضغط إضافة</label>
           <div class="flex gap-1.5">
-            <input id="customItemInput" type="text" placeholder="مثال: تصليح كوتشي عمر، شحن كارت..." class="flex-1 px-3 py-2 text-xs bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-xl font-bold focus:outline-none focus:border-amber-600" />
+            <input id="customItemInput" type="text" placeholder="مثال: تصليح كوتشي عمر، شحن كارت..." class="flex-1 min-w-0 px-3 py-2 text-xs bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-xl font-bold focus:outline-none focus:border-amber-600" />
             <button type="button" id="btnAddCustomExpItem" class="px-3.5 py-2 rounded-xl bg-amber-600 text-white text-xs font-extrabold shrink-0">+ إضافة</button>
           </div>
         </div>
@@ -8214,7 +8432,22 @@
         document.getElementById('expSmsBox').classList.add('hidden');
         showToast('📩 تم استخراج بيانات الرسالة بنجاح');
       });
-document.getElementById('btnToggleMiniCalc').addEventListener('click', () => {
+      const bKExp = document.getElementById('btnKindExp');
+      const bKRef = document.getElementById('btnKindRef');
+      const fRef = document.getElementById('expIsRefundFlag');
+      if (bKExp && bKRef && fRef) {
+        bKExp.addEventListener('click', () => {
+          fRef.value = '0';
+          bKExp.className = 'py-1.5 rounded-lg text-xs font-extrabold transition bg-white dark:bg-slate-800 text-rose-600 shadow-sm';
+          bKRef.className = 'py-1.5 rounded-lg text-xs font-extrabold transition text-slate-500';
+        });
+        bKRef.addEventListener('click', () => {
+          fRef.value = '1';
+          bKRef.className = 'py-1.5 rounded-lg text-xs font-extrabold transition bg-white dark:bg-slate-800 text-emerald-600 shadow-sm';
+          bKExp.className = 'py-1.5 rounded-lg text-xs font-extrabold transition text-slate-500';
+        });
+      }
+      document.getElementById('btnToggleMiniCalc').addEventListener('click', () => {
         mcBox.classList.toggle('hidden');
         if (!mcBox.classList.contains('hidden') && !mcExpr.value) mcExpr.value = document.getElementById('expAmountInput').value || '';
       });
@@ -8426,20 +8659,18 @@ document.getElementById('btnToggleMiniCalc').addEventListener('click', () => {
         const savedSub = selectedSubName === '__ALL__' ? getCatById(selectedCatId).subcategories[0].name : selectedSubName;
         const wallets = ensureWalletsInitialized();
 
+        const isRef = document.getElementById('expIsRefundFlag') && document.getElementById('expIsRefundFlag').value === '1';
+        const txKind = isRef ? 'refund' : 'expense';
         if (existingExp) {
           BaytnaEngine.editTransaction(state, month, existingExp, {
             amount: amt, catId: selectedCatId, subName: savedSub,
             itemName: finalName, items: [...selectedItems],
-            budgetId, walletId, date: dateVal,
+            budgetId, walletId, date: dateVal, kind: txKind, isRefund: isRef,
             note: noteVal, warrantyMonths: warrantyVal, updatedAt: nowIso
           });
           logActivity(`عدّل مصروف "${finalName}" إلى ${fmt(amt)} ج`);
           showToast('تم تعديل المصروف والمحافظ بنجاح');
         } else {
-          if (walletId) {
-            const w = wallets.find(x => x.id === walletId);
-            if (w) w.balance = (Number(w.balance) || 0) - amt;
-          }
           const splitAmtEl = document.getElementById('expSplitAmt');
           const splitCatEl = document.getElementById('expSplitCat');
           const splitBoxVisible = document.getElementById('expSplitBox') && !document.getElementById('expSplitBox').classList.contains('hidden');
@@ -8455,12 +8686,14 @@ document.getElementById('btnToggleMiniCalc').addEventListener('click', () => {
               warrantyMonths: warrantyVal, userId: state.activeUserId, createdAt: nowIso, updatedAt: nowIso
             });
           }
-          month.expenses.unshift({
+          const newRec = {
             id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
             date: dateVal, time: nowTime, amount: primaryAmt, catId: selectedCatId, subName: savedSub,
-            itemName: finalName, items: [...selectedItems], budgetId, walletId, note: noteVal, warrantyMonths: warrantyVal,
-            userId: state.activeUserId, createdAt: nowIso, updatedAt: nowIso
-          });
+            itemName: finalName, items: [...selectedItems], budgetId, walletId, kind: txKind, isRefund: isRef,
+            note: noteVal, warrantyMonths: warrantyVal, userId: state.activeUserId, createdAt: nowIso, updatedAt: nowIso
+          };
+          month.expenses.unshift(newRec);
+          BaytnaEngine.applyWalletImpact(newRec, wallets, 1);
           logActivity(`سجّل مصروف "${finalName}" بقيمة ${fmt(amt)} ج`);
           showToast(`تم تسجيل "${finalName}" (${fmt(amt)} ج)`);
         }
@@ -8488,7 +8721,7 @@ document.getElementById('btnToggleMiniCalc').addEventListener('click', () => {
             <input id="incAmtInput" type="number" inputmode="decimal" value="${existingInc ? existingInc.amount : ''}" placeholder="0" class="w-full px-3 py-2.5 text-lg font-extrabold text-emerald-700 dark:text-emerald-400 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
           </div>
           <div class="flex gap-2 pt-1">
-            <button type="button" id="btnSaveInc" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">حفظ الدخل</button>
+            <button type="button" id="btnSaveInc" class="flex-1 min-w-0 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">حفظ الدخل</button>
             ${existingInc ? `<button type="button" id="btnDelInc" class="px-4 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 text-xs font-extrabold">حذف</button>` : ''}
           </div>
         </div>
@@ -8568,7 +8801,7 @@ document.getElementById('btnToggleMiniCalc').addEventListener('click', () => {
             <input id="budOtherCatInput" type="text" value="${escapeHtml(existingBud ? (existingBud.customCatLabel || '') : '')}" placeholder="اكتب التصنيف اللي عايزه هنا..." class="w-full px-3 py-2 text-xs bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 rounded-xl font-bold" />
           </div>
           <div class="flex gap-2 pt-1">
-            <button type="button" id="btnSaveBud" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ وتخصيص</button>
+            <button type="button" id="btnSaveBud" class="flex-1 min-w-0 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ وتخصيص</button>
             ${existingBud ? `<button type="button" id="btnDelBud" class="px-4 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 text-xs font-extrabold">حذف</button>` : ''}
           </div>
         </div>
@@ -8758,7 +8991,7 @@ document.getElementById('btnToggleMiniCalc').addEventListener('click', () => {
         <div id="pinPromptWrap" class="hidden space-y-2 pt-2 border-t border-slate-100 dark:border-slate-700">
           <label id="pinPromptLabel" class="block text-xs font-bold text-slate-700 dark:text-slate-300">أدخل الرقم السري (PIN)</label>
           <div class="flex gap-2">
-            <input id="pinVerifyInput" type="password" inputmode="numeric" maxlength="4" class="flex-1 px-3 py-2 text-center text-base font-extrabold tracking-widest bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl" placeholder="••••" />
+            <input id="pinVerifyInput" type="password" inputmode="numeric" maxlength="4" class="flex-1 min-w-0 px-3 py-2 text-center text-base font-extrabold tracking-widest bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl" placeholder="••••" />
             <button type="button" id="btnVerifyPin" class="px-4 py-2 rounded-xl bg-brand-700 text-white text-xs font-bold">دخول</button>
           </div>
         </div>
@@ -8964,6 +9197,7 @@ document.getElementById('btnToggleMiniCalc').addEventListener('click', () => {
       window.addEventListener('online', () => {
         if (state && state.pendingCloudSync && state.sync && state.sync.firebaseUrl) {
           state.pendingCloudSync = false;
+          state.pendingOfflineCount = 0;
           pushToFirebase();
           showToast('🌐 عاد الاتصال — تمت المزامنة التلقائية');
         }
