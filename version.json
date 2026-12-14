@@ -1,5 +1,5 @@
 {
-  "version": "4.0.0",
+  "version": "4.1.0",
   "build": "20261214",
-  "notes": "V4.0 Pro: Clean Header + Slide-Over Menu Drawer (القوائم), Standalone Pages (Debts/Savings/Recurring/Summary/Analytics/Comparisons/Calculator/AI Bot), 6 New Categories"
+  "notes": "V4.1 Pro: Fixed Debt Breakdown (عاجل/آجل/أقساط), Clean Non-Truncated Header, Budget Health Score (100/100), Wallets & Transfers"
 }

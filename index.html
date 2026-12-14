@@ -237,9 +237,8 @@
           <button id="btnLockApp" type="button" title="قفل وتسجيل خروج" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20">
             <i data-lucide="lock" class="w-4 h-4"></i>
           </button>
-          <button id="btnOpenDrawer" type="button" title="القوائم والصفحات" aria-label="فتح القوائم" class="h-9 px-2.5 rounded-full bg-white/20 hover:bg-white/30 active:scale-95 transition flex items-center gap-1 border border-white/25 text-xs font-extrabold">
+          <button id="btnOpenDrawer" type="button" title="القوائم والصفحات" aria-label="فتح القوائم" class="w-9 h-9 rounded-full bg-white/20 hover:bg-white/30 active:scale-95 transition flex items-center justify-center border border-white/25">
             <i data-lucide="menu" class="w-4 h-4"></i>
-            <span>القوائم</span>
           </button>
         </div>
       </div>
@@ -311,7 +310,7 @@
   <div id="toastContainer"></div>
 
   <script>
-    const APP_VERSION = '4.0.0';
+    const APP_VERSION = '4.1.0';
     const APP_SHARE_URL = 'https://mahmoudbakry133-ctrl.github.io/Mahmoud-Nora/';
     const DIRECT_SALARY_ID = '__direct_salary__';
     function toPiasters(v) { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) : 0; }
@@ -1584,6 +1583,8 @@
       else if (activeTab === 'debts') renderDebtsTab(main);
       else if (activeTab === 'savings') renderSavingsTab(main);
       else if (activeTab === 'recurring') renderRecurringTab(main);
+      else if (activeTab === 'health') renderHealthTab(main);
+      else if (activeTab === 'wallets') renderWalletsTab(main);
       else if (activeTab === 'aibot') renderAiBotTab(main);
       else if (activeTab === 'settings') renderSettingsTab(main);
       if (window.lucide) lucide.createIcons();
@@ -3846,7 +3847,7 @@
 
       // 3. Debts & Savings queries
       if (/ديون|دين|سداد|قسط|اقساط|مديوني/.test(q)) {
-        const debts = state.debts || [];
+        const debts = (state.debt && state.debt.items) || [];
         const activeDebts = debts.filter(d => (Number(d.total) - Number(d.paid || 0)) > 0);
         return {
           text: `ملخص الديون والالتزامات (${debts.length} بند، منها ${activeDebts.length} نشط):`,
@@ -3855,7 +3856,7 @@
             { label: 'المدفوع', value: fmt(debtSum.paid), tone: 'emerald' },
             { label: 'المتبقي للسداد', value: fmt(debtSum.remaining), tone: debtSum.remaining > 0 ? 'rose' : 'emerald' }
           ],
-          items: activeDebts.slice(0, 5).map(d => ({ title: d.title, sub: d.dueDate ? 'استحقاق: ' + d.dueDate : 'بدون تاريخ استحقاق', amount: 'باقي ' + fmt(Math.max(0, d.total - (d.paid || 0))) }))
+          items: activeDebts.slice(0, 5).map(d => ({ title: d.name || d.title || 'دين', sub: d.dueDate ? 'استحقاق: ' + d.dueDate : 'بدون تاريخ استحقاق', amount: 'باقي ' + fmt(Math.max(0, d.total - (d.paid || 0))) }))
         };
       }
 
@@ -3870,7 +3871,7 @@
             { label: 'المستهدف', value: fmt(totalTarget), tone: 'brand' },
             { label: 'نسبة الإنجاز', value: (totalTarget > 0 ? Math.round((totalSaved / totalTarget) * 100) : 0) + '%', tone: 'slate' }
           ],
-          items: goals.slice(0, 5).map(g => ({ title: g.title, sub: 'المستهدف: ' + fmt(g.target), amount: fmt(g.saved) }))
+          items: goals.slice(0, 5).map(g => ({ title: g.name || g.title || 'هدف', sub: 'المستهدف: ' + fmt(g.target), amount: fmt(g.saved) }))
         };
       }
 
@@ -4204,14 +4205,96 @@
 
 
     // =========================================================================
-    // 10C. STANDALONE PAGES: DEBTS, SAVINGS (الحصالة), RECURRING BILLS + DRAWER
+    // 10C. STANDALONE PAGES: DEBTS (مع التقسيمة), SAVINGS, RECURRING, HEALTH, WALLETS + DRAWER
     // =========================================================================
     let debtStrategy = 'snowball'; // 'snowball' | 'avalanche'
+    let debtTypeFilter = 'all'; // 'all' | 'urgent' | 'deferred' | 'installment'
+
+    function ensureWalletsInitialized() {
+      if (!Array.isArray(state.wallets) || state.wallets.length === 0) {
+        state.wallets = [
+          { id: 'w_cash', name: 'المحفظة (كاش)', icon: '💵', balance: 0, isDefault: true },
+          { id: 'w_bank', name: 'الحساب البنكي', icon: '🏦', balance: 0, isDefault: false },
+          { id: 'w_ewallet', name: 'محفظة إلكترونية / انستاباي', icon: '📱', balance: 0, isDefault: false },
+          { id: 'w_card', name: 'بطاقة مشتريات', icon: '💳', balance: 0, isDefault: false }
+        ];
+      }
+      return state.wallets;
+    }
+
+    function openEditDebtModal(d) {
+      if (!d) return;
+      showModal(`
+        <div class="p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">✏️ تعديل الدين / القسط</h3>
+            <button type="button" onclick="closeModal()" class="p-1 rounded-full bg-slate-100 dark:bg-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-500 mb-1">اسم الدين أو الجهة</label>
+            <input id="edDebtName" type="text" value="${escapeHtml(d.name || d.title || '')}" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">التقسيمة / النوع</label>
+              <select id="edDebtType" class="w-full px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold">
+                <option value="urgent" ${d.type === 'urgent' ? 'selected' : ''}>🔴 دين عاجل</option>
+                <option value="deferred" ${d.type === 'deferred' ? 'selected' : ''}>🟡 دين آجل</option>
+                <option value="installment" ${d.type === 'installment' ? 'selected' : ''}>🔵 قسط شهري</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">تاريخ الاستحقاق</label>
+              <input id="edDebtDue" type="date" value="${escapeHtml(d.dueDate || '')}" class="w-full px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">الإجمالي</label>
+              <input id="edDebtTotal" type="number" step="0.01" value="${Number(d.total) || 0}" class="w-full px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">المدفوع</label>
+              <input id="edDebtPaid" type="number" step="0.01" value="${Number(d.paid) || 0}" class="w-full px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-500 mb-1">القسط الشهري</label>
+              <input id="edDebtInst" type="number" step="0.01" value="${Number(d.installmentAmount || d.monthlyInstallment || 0)}" class="w-full px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="button" id="btnSaveEditDebt" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ التعديلات</button>
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
+          </div>
+        </div>
+      `);
+      document.getElementById('btnSaveEditDebt').addEventListener('click', () => {
+        const name = document.getElementById('edDebtName').value.trim();
+        const total = parseFloat(document.getElementById('edDebtTotal').value) || 0;
+        const paid = parseFloat(document.getElementById('edDebtPaid').value) || 0;
+        if (!name || total <= 0) { showToast('أدخل الاسم والمبلغ بشكل صحيح', 'error'); return; }
+        d.name = name;
+        d.type = document.getElementById('edDebtType').value;
+        d.dueDate = document.getElementById('edDebtDue').value;
+        d.total = total;
+        d.paid = Math.min(total, Math.max(0, paid));
+        const inst = parseFloat(document.getElementById('edDebtInst').value) || 0;
+        d.installmentAmount = inst;
+        d.monthlyInstallment = inst;
+        d.updatedAt = new Date().toISOString();
+        logActivity(`عدّل بيانات دين "${d.name}"`);
+        saveState(); closeModal(); renderAll(); showToast('تم تعديل الدين بنجاح');
+      });
+    }
 
     function renderDebtsTab(container) {
-      const debts = state.debts || [];
+      if (!state.debt) state.debt = { total: 0, paid: 0, payments: [], items: [] };
+      const debts = state.debt.items || [];
       const debtSum = calcDebtTotals();
-      const sorted = [...debts].sort((a, b) => {
+      const typeLabels = { urgent: '🔴 دين عاجل', deferred: '🟡 دين آجل', installment: '🔵 قسط شهري' };
+
+      const filtered = debts.filter(d => debtTypeFilter === 'all' || (d.type || 'deferred') === debtTypeFilter);
+      const sorted = [...filtered].sort((a, b) => {
         const remA = Math.max(0, (Number(a.total) || 0) - (Number(a.paid) || 0));
         const remB = Math.max(0, (Number(b.total) || 0) - (Number(b.paid) || 0));
         if (remA === 0 && remB > 0) return 1;
@@ -4225,13 +4308,13 @@
           <div class="flex items-center justify-between">
             <div>
               <h2 class="text-base font-black">💳 الديون والأقساط</h2>
-              <p class="text-[11px] text-rose-100">خطة سداد ذكية وتعديل كامل لكل دين</p>
+              <p class="text-[11px] text-rose-100">تقسيمة الديون الكاملة + خطة سداد ذكية</p>
             </div>
             <button type="button" id="btnPageAddDebt" class="px-3 py-1.5 rounded-xl bg-white text-rose-800 text-xs font-extrabold active:scale-95 transition">+ إضافة دين</button>
           </div>
           <div class="grid grid-cols-3 gap-2 text-center">
             <div class="bg-white/10 rounded-xl p-2"><div class="text-[10px] text-rose-100">الإجمالي</div><div class="text-sm font-black">${fmt(debtSum.total)} ج</div></div>
-            <div class="bg-white/10 rounded-xl p-2"><div class="text-[10px] text-emerald-200">المدفوع</div><div class="text-sm font-black text-emerald-200">${fmt(debtSum.paid)} ج</div></div>
+            <div class="bg-white/10 rounded-xl p-2"><div class="text-[10px] text-emerald-200">المسدد</div><div class="text-sm font-black text-emerald-200">${fmt(debtSum.paid)} ج</div></div>
             <div class="bg-white/10 rounded-xl p-2"><div class="text-[10px] text-amber-200">المتبقي</div><div class="text-sm font-black text-amber-200">${fmt(debtSum.remaining)} ج</div></div>
           </div>
           <div>
@@ -4240,33 +4323,61 @@
           </div>
         </section>
 
-        <section class="bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
-          <span class="text-xs font-extrabold text-slate-700 dark:text-slate-200">استراتيجية الترتيب:</span>
+        <!-- تقسيمة الديون (عاجل / آجل / أقساط) -->
+        <section class="grid grid-cols-3 gap-2">
+          <button type="button" data-dtype-filter="urgent" class="p-2.5 rounded-2xl border text-center transition ${debtTypeFilter === 'urgent' ? 'bg-rose-50 dark:bg-rose-950/50 border-rose-400 ring-2 ring-rose-400/20' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}">
+            <div class="text-[10.5px] font-bold text-rose-600">🔴 دين عاجل</div>
+            <div class="text-xs font-black text-slate-800 dark:text-slate-100 mt-0.5">${fmt(debtSum.urgentRem)} ج</div>
+          </button>
+          <button type="button" data-dtype-filter="deferred" class="p-2.5 rounded-2xl border text-center transition ${debtTypeFilter === 'deferred' ? 'bg-amber-50 dark:bg-amber-950/50 border-amber-400 ring-2 ring-amber-400/20' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}">
+            <div class="text-[10.5px] font-bold text-amber-600">🟡 دين آجل</div>
+            <div class="text-xs font-black text-slate-800 dark:text-slate-100 mt-0.5">${fmt(debtSum.deferredRem)} ج</div>
+          </button>
+          <button type="button" data-dtype-filter="installment" class="p-2.5 rounded-2xl border text-center transition ${debtTypeFilter === 'installment' ? 'bg-sky-50 dark:bg-sky-950/50 border-sky-400 ring-2 ring-sky-400/20' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700'}">
+            <div class="text-[10.5px] font-bold text-sky-600">🔵 أقساط</div>
+            <div class="text-xs font-black text-slate-800 dark:text-slate-100 mt-0.5">${fmt(debtSum.installmentRem)} ج</div>
+          </button>
+        </section>
+
+        <!-- استراتيجية الترتيب + إعادة عرض الكل -->
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200 dark:border-slate-700 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-dtype-filter="all" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${debtTypeFilter === 'all' ? 'bg-slate-800 text-white dark:bg-white dark:text-slate-900' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">الكل (${debts.length})</button>
+          </div>
           <div class="flex gap-1.5">
-            <button type="button" id="btnDebtSnowball" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${debtStrategy === 'snowball' ? 'bg-brand-700 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">❄️ كرة الثلج (الأصغر أولاً)</button>
-            <button type="button" id="btnDebtAvalanche" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${debtStrategy === 'avalanche' ? 'bg-brand-700 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">🏔️ الانهيار (الأكبر أولاً)</button>
+            <button type="button" id="btnDebtSnowball" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${debtStrategy === 'snowball' ? 'bg-brand-700 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">❄️ الأصغر أولاً</button>
+            <button type="button" id="btnDebtAvalanche" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${debtStrategy === 'avalanche' ? 'bg-brand-700 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">🏔️ الأكبر أولاً</button>
           </div>
         </section>
 
         <div class="space-y-2.5">
-          ${sorted.length === 0 ? `<div class="bg-white dark:bg-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-700">لا توجد ديون مسجلة 🎉</div>` : sorted.map((d, idx) => {
+          ${sorted.length === 0 ? `<div class="bg-white dark:bg-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-700">لا توجد ديون في هذا التصنيف 🎉</div>` : sorted.map((d, idx) => {
             const rem = Math.max(0, (Number(d.total) || 0) - (Number(d.paid) || 0));
             const dpct = d.total > 0 ? Math.min(100, Math.round(((d.paid || 0) / d.total) * 100)) : 0;
+            const dName = d.name || d.title || 'دين';
+            const instVal = Number(d.installmentAmount || d.monthlyInstallment || 0);
             return `
               <div class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2">
                 <div class="flex items-start justify-between gap-2">
-                  <div>
-                    <div class="text-sm font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
+                  <div class="min-w-0">
+                    <div class="text-sm font-extrabold text-slate-800 dark:text-slate-100 flex items-center gap-1.5 flex-wrap">
                       <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">#${idx + 1}</span>
-                      <span>${escapeHtml(d.title)}</span>
+                      <span>${escapeHtml(dName)}</span>
                     </div>
-                    <div class="text-[11px] text-slate-500 mt-0.5">مدفوع ${fmt(d.paid || 0)} من ${fmt(d.total)} ج • <span class="font-bold ${rem > 0 ? 'text-rose-600' : 'text-emerald-600'}">${rem > 0 ? 'باقي ' + fmt(rem) + ' ج' : 'مُسدد بالكامل ✅'}</span></div>
-                    ${d.dueDate ? `<div class="text-[10px] text-slate-400">📅 استحقاق: ${escapeHtml(d.dueDate)}</div>` : ''}
+                    <div class="flex items-center gap-2 mt-1 flex-wrap text-[10.5px]">
+                      <span class="px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-700 font-bold">${typeLabels[d.type] || typeLabels.deferred}</span>
+                      ${d.dueDate ? `<span class="text-rose-600 font-bold">📅 استحقاق: ${escapeHtml(d.dueDate)}</span>` : ''}
+                      ${instVal > 0 ? `<span class="text-sky-600 font-bold">قسط: ${fmt(instVal)} ج</span>` : ''}
+                    </div>
+                  </div>
+                  <div class="text-left shrink-0">
+                    <div class="text-sm font-black ${rem > 0 ? 'text-rose-600' : 'text-emerald-600'}">${rem > 0 ? fmt(rem) + ' ج' : 'مُسدد ✅'}</div>
+                    <div class="text-[10px] text-slate-400">من ${fmt(d.total)} ج</div>
                   </div>
                 </div>
                 <div class="h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden"><div class="h-full ${rem === 0 ? 'bg-emerald-500' : 'bg-rose-500'}" style="width:${dpct}%"></div></div>
                 <div class="grid grid-cols-4 gap-1.5 pt-1">
-                  <button type="button" data-pdebt-pay="${escapeHtml(d.id)}" class="py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">💸 سداد</button>
+                  <button type="button" data-pdebt-pay="${escapeHtml(d.id)}" class="py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">💸 سداد</button>
                   <button type="button" data-pdebt-edit="${escapeHtml(d.id)}" class="py-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-[11px] font-bold">✏️ تعديل</button>
                   <button type="button" data-pdebt-split="${escapeHtml(d.id)}" class="py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-[11px] font-bold">+ تقسيم</button>
                   <button type="button" data-pdebt-del="${escapeHtml(d.id)}" class="py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-[11px] font-bold">🗑️ حذف</button>
@@ -4278,15 +4389,20 @@
       `;
 
       document.getElementById('btnPageAddDebt').addEventListener('click', openDebtModal);
+      container.querySelectorAll('[data-dtype-filter]').forEach(btn => btn.addEventListener('click', () => {
+        const val = btn.dataset.dtypeFilter;
+        debtTypeFilter = (debtTypeFilter === val && val !== 'all') ? 'all' : val;
+        renderAll();
+      }));
       document.getElementById('btnDebtSnowball').addEventListener('click', () => { debtStrategy = 'snowball'; renderAll(); });
       document.getElementById('btnDebtAvalanche').addEventListener('click', () => { debtStrategy = 'avalanche'; renderAll(); });
       container.querySelectorAll('[data-pdebt-pay]').forEach(b => b.addEventListener('click', () => {
-        const d = (state.debts || []).find(x => x.id === b.dataset.pdebtPay);
+        const d = (state.debt.items || []).find(x => x.id === b.dataset.pdebtPay);
         if (!d) return;
         const rem = Math.max(0, d.total - (d.paid || 0));
         showModal(`
           <div class="p-4 space-y-3">
-            <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">💸 سداد دين: ${escapeHtml(d.title)}</h3>
+            <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">💸 سداد دين: ${escapeHtml(d.name || d.title || '')}</h3>
             <input id="pdebtPayInp" type="number" step="0.01" value="${rem}" class="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm font-bold" />
             <div class="flex gap-2">
               <button type="button" id="pdebtPayOk" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">تأكيد السداد</button>
@@ -4298,31 +4414,33 @@
           const val = parseFloat(document.getElementById('pdebtPayInp').value) || 0;
           if (val > 0) {
             d.paid = Math.min(d.total, (Number(d.paid) || 0) + val);
-            logActivity(`سداد ${fmt(val)} ج من دين "${d.title}"`);
+            d.updatedAt = new Date().toISOString();
+            logActivity(`سداد ${fmt(val)} ج من دين "${d.name || d.title}"`);
             saveState(); closeModal(); renderAll(); showToast('تم تسجيل السداد');
           }
         });
       }));
       container.querySelectorAll('[data-pdebt-edit]').forEach(b => b.addEventListener('click', () => {
-        const d = (state.debts || []).find(x => x.id === b.dataset.pdebtEdit);
+        const d = (state.debt.items || []).find(x => x.id === b.dataset.pdebtEdit);
         if (d) openEditDebtModal(d);
       }));
       container.querySelectorAll('[data-pdebt-split]').forEach(b => b.addEventListener('click', () => {
-        const d = (state.debts || []).find(x => x.id === b.dataset.pdebtSplit);
+        const d = (state.debt.items || []).find(x => x.id === b.dataset.pdebtSplit);
         if (!d) return;
         const m = getCurrentMonth();
         const rem = Math.max(0, d.total - (d.paid || 0));
-        m.budgets.push({ id: 'bud_' + Date.now(), catId: 'debt', name: 'سداد: ' + d.title, planned: rem > 0 ? rem : d.total, isFixed: true, userId: state.activeUserId });
-        logActivity(`أضاف "${d.title}" لبنود التقسيم`);
+        const inst = Number(d.installmentAmount || d.monthlyInstallment || 0);
+        m.budgets.push({ id: 'bud_' + Date.now(), catId: 'debt', name: 'سداد: ' + (d.name || d.title), planned: inst > 0 ? inst : (rem > 0 ? rem : d.total), isFixed: true, userId: state.activeUserId });
+        logActivity(`أضاف "${d.name || d.title}" لبنود التقسيم`);
         saveState(); showToast('تمت الإضافة للتقسيم');
       }));
       container.querySelectorAll('[data-pdebt-del]').forEach(b => b.addEventListener('click', () => {
-        const d = (state.debts || []).find(x => x.id === b.dataset.pdebtDel);
+        const d = (state.debt.items || []).find(x => x.id === b.dataset.pdebtDel);
         if (!d) return;
         showModal(`
           <div class="p-4 space-y-3 text-center">
             <h3 class="text-sm font-extrabold text-rose-600">🗑️ حذف الدين</h3>
-            <p class="text-xs text-slate-600 dark:text-slate-300">هل أنت متأكد من حذف "${escapeHtml(d.title)}"؟</p>
+            <p class="text-xs text-slate-600 dark:text-slate-300">هل أنت متأكد من حذف "${escapeHtml(d.name || d.title || '')}"؟</p>
             <div class="flex gap-2">
               <button type="button" id="pdebtDelOk" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">نعم، احذف</button>
               <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
@@ -4330,7 +4448,9 @@
           </div>
         `);
         document.getElementById('pdebtDelOk').addEventListener('click', () => {
-          state.debts = (state.debts || []).filter(x => x.id !== d.id);
+          state.debt.items = (state.debt.items || []).filter(x => x.id !== d.id);
+          if (!state.deletedIds) state.deletedIds = [];
+          state.deletedIds.push(d.id);
           saveState(); closeModal(); renderAll(); showToast('تم الحذف');
         });
       }));
@@ -4360,14 +4480,15 @@
         </section>
 
         <div class="space-y-2.5">
-          ${goals.length === 0 ? `<div class="bg-white dark:bg-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-700">لا توجد أهداف ادخار بعد — أضف أول هدف!</div>` : goals.map(g => {
+          ${goals.length === 0 ? `<div class="bg-white dark:bg-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-700">لا توجد أهداف ادخار بعد — أضف أول هدف للبيت!</div>` : goals.map(g => {
+            const gName = g.name || g.title || 'هدف';
             const pct = g.target > 0 ? Math.min(100, Math.round(((g.saved || 0) / g.target) * 100)) : 0;
             const rem = Math.max(0, (Number(g.target) || 0) - (Number(g.saved) || 0));
             return `
               <div class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2">
                 <div class="flex items-start justify-between gap-2">
                   <div>
-                    <div class="text-sm font-extrabold text-slate-800 dark:text-slate-100">${escapeHtml(g.title)}</div>
+                    <div class="text-sm font-extrabold text-slate-800 dark:text-slate-100">${escapeHtml(gName)}</div>
                     <div class="text-[11px] text-slate-500 mt-0.5">تم توفير ${fmt(g.saved || 0)} من ${fmt(g.target)} ج (${pct}%) • <span class="font-bold text-emerald-600">${rem > 0 ? 'باقي ' + fmt(rem) + ' ج' : 'مكتمل 🎉'}</span></div>
                   </div>
                 </div>
@@ -4388,9 +4509,10 @@
       container.querySelectorAll('[data-goal-add]').forEach(b => b.addEventListener('click', () => {
         const g = (state.savingsGoals || []).find(x => x.id === b.dataset.goalAdd);
         if (!g) return;
+        const gName = g.name || g.title || '';
         showModal(`
           <div class="p-4 space-y-3">
-            <h3 class="text-sm font-extrabold text-emerald-700">+ إيداع في الحصالة: ${escapeHtml(g.title)}</h3>
+            <h3 class="text-sm font-extrabold text-emerald-700">+ إيداع في الحصالة: ${escapeHtml(gName)}</h3>
             <input id="pgoalAddInp" type="number" step="0.01" value="500" class="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm font-bold" />
             <div class="flex gap-2">
               <button type="button" id="pgoalAddOk" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">إيداع</button>
@@ -4402,7 +4524,7 @@
           const val = parseFloat(document.getElementById('pgoalAddInp').value) || 0;
           if (val > 0) {
             g.saved = (Number(g.saved) || 0) + val;
-            logActivity(`أودع ${fmt(val)} ج في هدف "${g.title}"`);
+            logActivity(`أودع ${fmt(val)} ج في هدف "${gName}"`);
             saveState(); closeModal(); renderAll(); showToast('تم الإيداع في الحصالة');
           }
         });
@@ -4410,9 +4532,10 @@
       container.querySelectorAll('[data-goal-sub]').forEach(b => b.addEventListener('click', () => {
         const g = (state.savingsGoals || []).find(x => x.id === b.dataset.goalSub);
         if (!g) return;
+        const gName = g.name || g.title || '';
         showModal(`
           <div class="p-4 space-y-3">
-            <h3 class="text-sm font-extrabold text-amber-700">- سحب من الحصالة: ${escapeHtml(g.title)}</h3>
+            <h3 class="text-sm font-extrabold text-amber-700">- سحب من الحصالة: ${escapeHtml(gName)}</h3>
             <input id="pgoalSubInp" type="number" step="0.01" value="200" class="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-sm font-bold" />
             <div class="flex gap-2">
               <button type="button" id="pgoalSubOk" class="flex-1 py-2.5 rounded-xl bg-amber-600 text-white text-xs font-extrabold">سحب</button>
@@ -4424,7 +4547,7 @@
           const val = parseFloat(document.getElementById('pgoalSubInp').value) || 0;
           if (val > 0) {
             g.saved = Math.max(0, (Number(g.saved) || 0) - val);
-            logActivity(`سحب ${fmt(val)} ج من هدف "${g.title}"`);
+            logActivity(`سحب ${fmt(val)} ج من هدف "${gName}"`);
             saveState(); closeModal(); renderAll(); showToast('تم التحديث');
           }
         });
@@ -4435,7 +4558,7 @@
         showModal(`
           <div class="p-4 space-y-3">
             <h3 class="text-sm font-extrabold text-sky-700">✏️ تعديل هدف الادخار</h3>
-            <input id="pgoalEditTitle" type="text" value="${escapeHtml(g.title)}" placeholder="اسم الهدف" class="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-bold" />
+            <input id="pgoalEditTitle" type="text" value="${escapeHtml(g.name || g.title || '')}" placeholder="اسم الهدف" class="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-bold" />
             <input id="pgoalEditTarget" type="number" step="0.01" value="${Number(g.target) || 0}" placeholder="المبلغ المستهدف" class="w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs font-bold" />
             <div class="flex gap-2">
               <button type="button" id="pgoalEditOk" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ التعديل</button>
@@ -4446,7 +4569,7 @@
         document.getElementById('pgoalEditOk').addEventListener('click', () => {
           const t = document.getElementById('pgoalEditTitle').value.trim();
           const trg = parseFloat(document.getElementById('pgoalEditTarget').value) || 0;
-          if (t) g.title = t;
+          if (t) g.name = t;
           if (trg > 0) g.target = trg;
           saveState(); closeModal(); renderAll(); showToast('تم تعديل الهدف');
         });
@@ -4457,7 +4580,7 @@
         showModal(`
           <div class="p-4 space-y-3 text-center">
             <h3 class="text-sm font-extrabold text-rose-600">🗑️ حذف هدف الادخار</h3>
-            <p class="text-xs text-slate-600 dark:text-slate-300">هل أنت متأكد من حذف "${escapeHtml(g.title)}"؟</p>
+            <p class="text-xs text-slate-600 dark:text-slate-300">هل أنت متأكد من حذف "${escapeHtml(g.name || g.title || '')}"؟</p>
             <div class="flex gap-2">
               <button type="button" id="pgoalDelOk" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold">نعم، احذف</button>
               <button type="button" onclick="closeModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
@@ -4540,6 +4663,209 @@
       }));
     }
 
+    function renderHealthTab(container) {
+      const month = getCurrentMonth();
+      const sum = calcMonthSummary(month);
+      const debtSum = calcDebtTotals();
+      const goals = state.savingsGoals || [];
+      const totalSaved = goals.reduce((a, g) => a + (Number(g.saved) || 0), 0);
+
+      let score = 100;
+      const positives = [];
+      const issues = [];
+
+      const spendPct = sum.totalIncome > 0 ? Math.round((sum.totalSpent / sum.totalIncome) * 100) : 0;
+      if (sum.totalIncome === 0) {
+        score -= 20;
+        issues.push({ title: 'لم يتم تسجيل دخل للشهر', desc: 'أضف الراتب والدخل الشهري لحساب دقة الميزانية.', tip: 'انتقل لصفحة التقسيم وأضف مصدر الدخل.' });
+      } else if (spendPct <= 80) {
+        positives.push(`نسبة الصرف (${spendPct}%) ممتازة وتترك هامش أمان قوي.`);
+      } else if (spendPct > 100) {
+        score -= 30;
+        issues.push({ title: `تجاوزت الدخل بنسبة ${spendPct}%`, desc: `المصروفات أعلى من الدخل بـ ${fmt(Math.abs(sum.remaining))} ج.`, tip: 'راجع أكبر قسم إنفاق وأجّل المشتريات غير الضرورية.' });
+      } else {
+        score -= 10;
+      }
+
+      if (sum.savingsRate >= 10) {
+        positives.push(`معدل الادخار/الفائض (${sum.savingsRate}%) أعلى من الحد الأدنى الموصى به (10%).`);
+      } else {
+        score -= 18;
+        issues.push({ title: 'معدل الادخار منخفض أو صفر', desc: `الفائض الحالي ${sum.savingsRate}% فقط من الدخل (الموصى به 10% فأكثر).`, tip: `ابدأ بتخصيص مبلغ ثابت شهرياً في الحصالة ولو ${fmt(Math.round((sum.totalIncome || 5000) * 0.1))} ج.` });
+      }
+
+      const overRows = (sum.budgetRows || []).filter(r => r.isOver);
+      if (overRows.length === 0) {
+        positives.push('جميع البنود ضمن الحد المخطط بدون أي تجاوز.');
+      } else {
+        score -= Math.min(25, overRows.length * 7);
+        overRows.slice(0, 3).forEach(r => {
+          issues.push({ title: `تجاوزت سقف "${r.budget.name}"`, desc: `صرفت ${fmt(r.actual)} ج من أصل ${fmt(r.planned)} ج (زيادة ${fmt(r.actual - r.planned)} ج).`, tip: 'راجع السقف المخطط أو قلل الصرف المتبقي في هذا البند.' });
+        });
+      }
+
+      if (debtSum.urgentRem > 0) {
+        score -= 12;
+        issues.push({ title: `ديون عاجلة مستحقة (${fmt(debtSum.urgentRem)} ج)`, desc: 'يوجد التزامات عاجلة تحتاج أولوية سداد.', tip: 'استخدم خطة كرة الثلج في صفحة الديون لتصفية الديون الصغيرة أولاً.' });
+      } else {
+        positives.push('لا توجد ديون عاجلة متأخرة.');
+      }
+
+      if (totalSaved > 0) positives.push(`رصيد الحصالة الحالي ${fmt(totalSaved)} ج يعزز الأمان المالي.`);
+
+      score = Math.max(0, Math.min(100, score));
+      const scoreColor = score >= 80 ? '#10b981' : score >= 55 ? '#f59e0b' : '#ef4444';
+      const scoreLabel = score >= 80 ? 'ممتاز' : score >= 55 ? 'متوسط' : 'يحتاج انتباه';
+
+      container.innerHTML = `
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-slate-200 dark:border-slate-700 shadow-sm text-center space-y-3">
+          <div class="text-xs font-extrabold text-slate-500">🩺 صحة ميزانيتك — ${escapeHtml(month.name)}</div>
+          <div class="relative w-32 h-32 mx-auto flex items-center justify-center rounded-full" style="background: conic-gradient(${scoreColor} ${score * 3.6}deg, #e2e8f0 0deg);">
+            <div class="w-24 h-24 rounded-full bg-white dark:bg-slate-800 flex flex-col items-center justify-center">
+              <div class="text-3xl font-black" style="color:${scoreColor}">${score}</div>
+              <div class="text-[10px] text-slate-400">من 100</div>
+            </div>
+          </div>
+          <div>
+            <div class="text-sm font-black" style="color:${scoreColor}">${scoreLabel}</div>
+            <div class="text-[11px] text-slate-400">${issues.length} ملاحظات تستحق الانتباه</div>
+          </div>
+        </section>
+
+        ${positives.length ? `
+          <section class="bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-3.5 space-y-1.5">
+            <div class="text-xs font-extrabold text-emerald-800 dark:text-emerald-300">🎉 الإيجابيات</div>
+            ${positives.map(p => `<div class="text-[11.5px] text-emerald-700 dark:text-emerald-200">• ${escapeHtml(p)}</div>`).join('')}
+          </section>
+        ` : ''}
+
+        ${issues.length ? `
+          <section class="space-y-2">
+            <div class="text-xs font-extrabold text-slate-700 dark:text-slate-200 px-1">⚠️ نقاط تحتاج انتباه</div>
+            ${issues.map(it => `
+              <div class="bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-2xl p-3.5 space-y-1.5">
+                <div class="text-xs font-extrabold text-rose-700 dark:text-rose-300">${escapeHtml(it.title)}</div>
+                <div class="text-[11px] text-slate-600 dark:text-slate-300">${escapeHtml(it.desc)}</div>
+                <div class="text-[11px] bg-white/80 dark:bg-slate-800/80 rounded-xl px-2.5 py-1.5 text-slate-700 dark:text-slate-200 font-semibold">💡 النصيحة: ${escapeHtml(it.tip)}</div>
+              </div>
+            `).join('')}
+          </section>
+        ` : ''}
+      `;
+    }
+
+    function renderWalletsTab(container) {
+      const wallets = ensureWalletsInitialized();
+      const totalBal = wallets.reduce((a, w) => a + (Number(w.balance) || 0), 0);
+
+      container.innerHTML = `
+        <section class="bg-gradient-to-br from-amber-500 via-orange-600 to-slate-900 rounded-2xl p-4 text-white shadow-md space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-black">👛 المحافظ والحسابات</h2>
+              <p class="text-[11px] text-amber-100">توزيع السيولة بين الكاش والبنك والمحافظ</p>
+            </div>
+            <button type="button" id="btnAddWallet" class="px-3 py-1.5 rounded-xl bg-white text-orange-800 text-xs font-extrabold">+ محفظة</button>
+          </div>
+          <div class="bg-white/15 rounded-xl p-3 flex items-center justify-between">
+            <span class="text-xs font-bold text-amber-100">إجمالي أرصدة المحافظ:</span>
+            <span class="text-xl font-black">${fmt(totalBal)} ج</span>
+          </div>
+        </section>
+
+        <div class="space-y-2.5">
+          ${wallets.map(w => `
+            <div class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border ${w.isDefault ? 'border-brand-500 ring-2 ring-brand-500/15' : 'border-slate-200 dark:border-slate-700'} shadow-sm flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-xl shrink-0">${escapeHtml(w.icon || '👛')}</span>
+                <div class="min-w-0">
+                  <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(w.name)} ${w.isDefault ? '<span class="text-[9.5px] bg-brand-100 text-brand-700 px-1.5 py-0.5 rounded-full">الافتراضي</span>' : ''}</div>
+                  <div class="text-sm font-black ${Number(w.balance) >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-0.5">${fmt(w.balance)} ج</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-w-edit="${escapeHtml(w.id)}" class="px-2.5 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-[11px] font-bold">تعديل</button>
+                ${!w.isDefault ? `<button type="button" data-w-def="${escapeHtml(w.id)}" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 text-[10px] font-bold">افتراضي</button>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+
+        <button type="button" id="btnTransferWallet" class="w-full py-2.5 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-extrabold">🔁 تحويل رصيد بين محفظتين</button>
+      `;
+
+      document.getElementById('btnAddWallet').addEventListener('click', () => {
+        showModal(`
+          <div class="p-4 space-y-3">
+            <h3 class="text-sm font-extrabold">+ إضافة محفظة / حساب جديد</h3>
+            <input id="nwName" type="text" placeholder="الاسم (مثال: حساب توفير، فودافون كاش...)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            <input id="nwBal" type="number" step="0.01" placeholder="الرصيد الحالي (ج)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            <div class="flex gap-2">
+              <button type="button" id="nwSave" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
+              <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('nwSave').addEventListener('click', () => {
+          const n = document.getElementById('nwName').value.trim();
+          const b = parseFloat(document.getElementById('nwBal').value) || 0;
+          if (!n) return;
+          wallets.push({ id: 'w_' + Date.now(), name: n, icon: '💳', balance: b, isDefault: false });
+          saveState(); closeModal(); renderAll(); showToast('تمت إضافة المحفظة');
+        });
+      });
+
+      container.querySelectorAll('[data-w-edit]').forEach(btn => btn.addEventListener('click', () => {
+        const w = wallets.find(x => x.id === btn.dataset.wEdit);
+        if (!w) return;
+        showModal(`
+          <div class="p-4 space-y-3">
+            <h3 class="text-sm font-extrabold">✏️ تعديل رصيد: ${escapeHtml(w.name)}</h3>
+            <input id="ewBal" type="number" step="0.01" value="${Number(w.balance) || 0}" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            <div class="flex gap-2">
+              <button type="button" id="ewSave" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
+              <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('ewSave').addEventListener('click', () => {
+          w.balance = parseFloat(document.getElementById('ewBal').value) || 0;
+          saveState(); closeModal(); renderAll(); showToast('تم تحديث الرصيد');
+        });
+      }));
+
+      container.querySelectorAll('[data-w-def]').forEach(btn => btn.addEventListener('click', () => {
+        wallets.forEach(x => x.isDefault = (x.id === btn.dataset.wDef));
+        saveState(); renderAll(); showToast('تم التعيين كمحفظة افتراضية');
+      }));
+
+      document.getElementById('btnTransferWallet').addEventListener('click', () => {
+        if (wallets.length < 2) return;
+        showModal(`
+          <div class="p-4 space-y-3">
+            <h3 class="text-sm font-extrabold">🔁 تحويل بين المحافظ</h3>
+            <select id="trFrom" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold">${wallets.map(w => `<option value="${escapeHtml(w.id)}">من: ${escapeHtml(w.name)} (${fmt(w.balance)} ج)</option>`).join('')}</select>
+            <select id="trTo" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold">${wallets.map((w, i) => `<option value="${escapeHtml(w.id)}" ${i === 1 ? 'selected' : ''}>إلى: ${escapeHtml(w.name)} (${fmt(w.balance)} ج)</option>`).join('')}</select>
+            <input id="trAmt" type="number" step="0.01" placeholder="المبلغ (ج)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            <div class="flex gap-2">
+              <button type="button" id="trOk" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">تنفيذ التحويل</button>
+              <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('trOk').addEventListener('click', () => {
+          const fromW = wallets.find(x => x.id === document.getElementById('trFrom').value);
+          const toW = wallets.find(x => x.id === document.getElementById('trTo').value);
+          const amt = parseFloat(document.getElementById('trAmt').value) || 0;
+          if (!fromW || !toW || fromW.id === toW.id || amt <= 0) { showToast('تحقق من المحفظتين والمبلغ', 'error'); return; }
+          fromW.balance = (Number(fromW.balance) || 0) - amt;
+          toW.balance = (Number(toW.balance) || 0) + amt;
+          logActivity(`تحويل ${fmt(amt)} ج من "${fromW.name}" إلى "${toW.name}"`);
+          saveState(); closeModal(); renderAll(); showToast('تم التحويل بنجاح');
+        });
+      });
+    }
+
     function openAppDrawer() {
       const overlay = document.getElementById('appDrawerOverlay');
       const body = document.getElementById('appDrawerBody');
@@ -4562,16 +4888,18 @@
           ]
         },
         {
-          title: 'التخطيط والالتزامات',
+          title: 'التخطيط والالتزامات والمحافظ',
           items: [
-            { tab: 'debts', icon: '💳', label: 'الديون والأقساط', desc: 'خطة السداد والتعديل', badge: debtSum.remaining > 0 ? fmt(debtSum.remaining) + ' ج' : '' },
+            { tab: 'debts', icon: '💳', label: 'الديون والأقساط', desc: 'تقسيمة الديون وخطة السداد', badge: debtSum.remaining > 0 ? fmt(debtSum.remaining) + ' ج' : '' },
             { tab: 'savings', icon: '🐷', label: 'الحصالة والادخار', desc: 'أهداف التحويش', badge: (state.savingsGoals || []).length ? (state.savingsGoals || []).length : '' },
-            { tab: 'recurring', icon: '🔁', label: 'الالتزامات المتكررة', desc: 'الفواتير والاشتراكات الثابتة', badge: unpaidFixed > 0 ? unpaidFixed + ' مستحق' : '' }
+            { tab: 'recurring', icon: '🔁', label: 'الالتزامات المتكررة', desc: 'الفواتير والاشتراكات الثابتة', badge: unpaidFixed > 0 ? unpaidFixed + ' مستحق' : '' },
+            { tab: 'wallets', icon: '👛', label: 'المحافظ والحسابات', desc: 'الكاش والبنك والتحويلات' }
           ]
         },
         {
           title: 'التحليل والذكاء المالي',
           items: [
+            { tab: 'health', icon: '🩺', label: 'صحة ميزانيتك (100/100)', desc: 'تقييم ونصائح ذكية فورية' },
             { tab: 'summary', icon: '📋', label: 'ملخص الشهر الشامل', desc: 'جدول وتفاصيل كل بند' },
             { tab: 'analytics', icon: '📈', label: 'التحليل والبحث الذكي', desc: 'يوم بيوم وكلمات مفتاحية' },
             { tab: 'comparisons', icon: '📉', label: 'المقارانات و 50/30/20', desc: 'رسوم بيانية ومقارنة الشهور' },
