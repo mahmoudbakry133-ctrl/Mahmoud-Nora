@@ -1,5 +1,5 @@
 {
-  "version": "7.0.0",
-  "updatedAt": "2026-12-14",
-  "notes": "V7.0 Flagship Fintech: 2-Row Slim Header, Quick Control Bar, Mesh Hero Card, Unified Collapsible Alerts, Clean Long-Press FAB Dock, +/- Steppers on Budgets & Amounts"
+  "version": "8.0.0",
+  "releasedAt": "2026-12-14",
+  "notes": "V8.0 Pro: True Available, Settlements, Wallet Rebalance, Piaster Engine, Desktop Responsive"
 }

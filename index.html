@@ -34,21 +34,30 @@
     * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
     body {
       font-family: 'Cairo', system-ui, -apple-system, sans-serif;
-      background: #e2e8f0;
+      background: #F3F6F4;
       color: #0f172a;
       margin: 0;
       overflow-x: hidden;
+      font-variant-numeric: tabular-nums;
     }
     html.dark body { background: #020617; color: #f1f5f9; }
     .app-shell {
       max-width: 480px;
       min-height: 100vh;
       margin: 0 auto;
-      background: #f8fafc;
+      background: #F3F6F4;
       position: relative;
-      box-shadow: 0 20px 60px rgba(15, 23, 42, 0.16);
-      padding-bottom: 92px;
+      box-shadow: 0 20px 60px rgba(15, 23, 42, 0.12);
+      padding-bottom: 96px;
+      transition: max-width 0.2s ease;
     }
+    @media (min-width: 768px) {
+      .app-shell { max-width: 1140px; padding-left: 16px; padding-right: 16px; }
+      .desktop-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
+      .bottom-nav { max-width: 640px; border-radius: 20px 20px 0 0; border: 1px solid rgba(15,23,42,0.08); }
+    }
+    .touch-target { min-height: 44px; min-width: 44px; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
     html.dark .app-shell { background: #0f172a; box-shadow: 0 20px 60px rgba(0,0,0,0.6); }
     @media (max-width: 480px) {
       body { background: #f8fafc; }
@@ -181,7 +190,7 @@
     /* V6.2 Header Fix & Fintech Hero Card */
     .hero-card { background: linear-gradient(135deg, var(--b-700, #0f766e) 0%, var(--b-800, #115e59) 55%, #0f172a 100%) !important; }
 
-    /* V7.0 Flagship Fintech UI */
+    /* V8.0 Flagship Fintech UI */
     .hero-card {
       background: radial-gradient(circle at 15% 15%, rgba(255,255,255,0.14) 0%, transparent 45%),
                   linear-gradient(135deg, var(--b-700, #0f766e) 0%, var(--b-800, #115e59) 55%, #09111e 100%) !important;
@@ -249,7 +258,7 @@
         <input id="rememberLoginCheck" type="checkbox" checked class="w-4 h-4 accent-teal-400 rounded" />
         <span>تذكر دخولي على هذا الهاتف تلقائياً</span>
       </label>
-      <div class="text-center text-[10px] text-teal-200/70"><span id="loginVersionLabel">الإصدار 7.0.0 Flagship</span> — بياناتكما محمية ومتزامنة لحظياً</div>
+      <div class="text-center text-[10px] text-teal-200/70"><span id="loginVersionLabel">الإصدار 8.0.0 Pro</span> — بياناتكما محمية ومتزامنة لحظياً</div>
     </div>
   </div>
 
@@ -364,7 +373,7 @@
   <div id="toastContainer"></div>
 
   <script>
-    const APP_VERSION = '7.0.0';
+    const APP_VERSION = '8.0.0';
     const APP_SHARE_URL = 'https://mahmoudbakry133-ctrl.github.io/Mahmoud-Nora/';
     const DIRECT_SALARY_ID = '__direct_salary__';
     function toPiasters(v) { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) : 0; }
@@ -376,6 +385,375 @@
         return `${m.year}-${m.month}-${m.day}`;
       } catch (e) { return new Date().toISOString().slice(0, 10); }
     }
+
+    // =========================================================================
+    // V8.0 PURE ACCOUNTING, SETTLEMENT & FILTER ENGINE (BaytnaEngine)
+    // =========================================================================
+    const BaytnaEngine = (function () {
+      function toP(v) { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) : 0; }
+      function fromP(p) { return Math.round(Number(p) || 0) / 100; }
+      function addAmounts(a, b) { return fromP(toP(a) + toP(b)); }
+
+      function getCairoDateParts(dateObj) {
+        const dt = dateObj instanceof Date ? dateObj : new Date();
+        try {
+          const parts = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit'
+          }).formatToParts(dt);
+          const map = {};
+          parts.forEach(p => { map[p.type] = p.value; });
+          const y = parseInt(map.year, 10);
+          const m = parseInt(map.month, 10);
+          const d = parseInt(map.day, 10);
+          if (y && m && d) return { year: y, month: m, day: d, iso: `${map.year}-${map.month}-${map.day}` };
+        } catch (e) {}
+        return {
+          year: dt.getFullYear(), month: dt.getMonth() + 1, day: dt.getDate(),
+          iso: `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`
+        };
+      }
+
+      function getTxKind(e) {
+        if (!e) return 'expense';
+        if (e.kind === 'transfer') return 'transfer';
+        if (e.kind === 'settlement' || e.subName === 'تسوية') return 'settlement';
+        if (e.kind === 'refund' || e.isRefund === true) return 'refund';
+        return 'expense';
+      }
+
+      function applyWalletImpact(exp, wallets, direction = 1) {
+        if (!exp || !Array.isArray(wallets)) return;
+        const amtP = toP(exp.amount);
+        if (!amtP) return;
+        const kind = getTxKind(exp);
+        if (kind === 'expense') {
+          if (exp.walletId) {
+            const w = wallets.find(x => x.id === exp.walletId);
+            if (w) w.balance = fromP(toP(w.balance) - amtP * direction);
+          }
+        } else if (kind === 'refund') {
+          if (exp.walletId) {
+            const w = wallets.find(x => x.id === exp.walletId);
+            if (w) w.balance = fromP(toP(w.balance) + amtP * direction);
+          }
+        } else if (kind === 'transfer' || kind === 'settlement') {
+          const fromId = exp.fromWalletId || exp.walletId;
+          const toId = exp.toWalletId;
+          if (fromId) {
+            const fw = wallets.find(x => x.id === fromId);
+            if (fw) fw.balance = fromP(toP(fw.balance) - amtP * direction);
+          }
+          if (toId) {
+            const tw = wallets.find(x => x.id === toId);
+            if (tw) tw.balance = fromP(toP(tw.balance) + amtP * direction);
+          }
+        }
+      }
+
+      function deleteTransaction(stateObj, month, expId) {
+        if (!month || !Array.isArray(month.expenses)) return null;
+        const idx = month.expenses.findIndex(x => x.id === expId);
+        if (idx === -1) return null;
+        const removed = { ...month.expenses[idx] };
+        applyWalletImpact(removed, stateObj.wallets, -1);
+        month.expenses.splice(idx, 1);
+        if (!Array.isArray(stateObj.deletedIds)) stateObj.deletedIds = [];
+        if (!stateObj.deletedIds.includes(expId)) stateObj.deletedIds.push(expId);
+        return removed;
+      }
+
+      function restoreTransaction(stateObj, month, exp) {
+        if (!month || !exp) return false;
+        if (!Array.isArray(month.expenses)) month.expenses = [];
+        if (month.expenses.some(x => x.id === exp.id)) return false;
+        month.expenses.unshift(exp);
+        applyWalletImpact(exp, stateObj.wallets, 1);
+        if (Array.isArray(stateObj.deletedIds)) {
+          stateObj.deletedIds = stateObj.deletedIds.filter(id => id !== exp.id);
+        }
+        return true;
+      }
+
+      function editTransaction(stateObj, month, existingExp, updates) {
+        if (!existingExp) return null;
+        applyWalletImpact(existingExp, stateObj.wallets, -1);
+        Object.assign(existingExp, updates);
+        applyWalletImpact(existingExp, stateObj.wallets, 1);
+        return existingExp;
+      }
+
+      function calcSettlement(month) {
+        const expenses = (month && month.expenses) || [];
+        let mPaidP = 0;
+        let nPaidP = 0;
+        let settlementsToMahmoudP = 0;
+        let settlementsToNoraP = 0;
+
+        expenses.forEach(e => {
+          const kind = getTxKind(e);
+          const amtP = toP(e.amount);
+          if (kind === 'transfer') return;
+          if (kind === 'settlement') {
+            const fromU = e.fromUserId || e.userId;
+            if (fromU === 'nora') settlementsToMahmoudP += amtP;
+            else if (fromU === 'mahmoud') settlementsToNoraP += amtP;
+            return;
+          }
+          if (e.isShared === false) return;
+          const sign = kind === 'refund' ? -1 : 1;
+          if (e.userId === 'nora') nPaidP += amtP * sign;
+          else mPaidP += amtP * sign;
+        });
+
+        const totalSharedP = mPaidP + nPaidP;
+        const fairShareP = Math.round(totalSharedP / 2);
+        const netOwedToMahmoudP = (mPaidP - fairShareP) - settlementsToMahmoudP + settlementsToNoraP;
+        const amountOwed = fromP(Math.abs(netOwedToMahmoudP));
+        const creditorId = netOwedToMahmoudP > 0 ? 'mahmoud' : netOwedToMahmoudP < 0 ? 'nora' : null;
+        const debtorId = netOwedToMahmoudP > 0 ? 'nora' : netOwedToMahmoudP < 0 ? 'mahmoud' : null;
+
+        return {
+          mahmoudSharedPaid: fromP(mPaidP),
+          noraSharedPaid: fromP(nPaidP),
+          totalShared: fromP(totalSharedP),
+          fairShare: fromP(fairShareP),
+          settlementsToMahmoud: fromP(settlementsToMahmoudP),
+          settlementsToNora: fromP(settlementsToNoraP),
+          creditorId,
+          debtorId,
+          amountOwed
+        };
+      }
+
+      function recordSettlement(stateObj, month, payload) {
+        if (!month) return { ok: false, reason: 'no_month' };
+        if (!Array.isArray(month.expenses)) month.expenses = [];
+        if (!Array.isArray(stateObj.processedRequestIds)) stateObj.processedRequestIds = [];
+        const reqId = payload.requestId || payload.id;
+        if (reqId && (stateObj.processedRequestIds.includes(reqId) || month.expenses.some(x => x.requestId === reqId || x.id === reqId))) {
+          return { ok: false, duplicate: true };
+        }
+        const amtP = toP(payload.amount);
+        if (amtP <= 0) return { ok: false, reason: 'invalid_amount' };
+
+        const nowIso = new Date().toISOString();
+        const rec = {
+          id: payload.id || ('settle_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+          requestId: reqId || ('req_' + Date.now()),
+          date: payload.date || getCairoDateParts().iso,
+          time: payload.time || '',
+          amount: fromP(amtP),
+          catId: 'other',
+          subName: 'تسوية',
+          itemName: payload.itemName || `تسوية مناصفة (${payload.fromUserId === 'nora' ? 'نورا ← محمود' : 'محمود ← نورا'})`,
+          items: ['تسوية مناصفة'],
+          budgetId: '__direct_salary__',
+          kind: 'settlement',
+          userId: payload.fromUserId,
+          fromUserId: payload.fromUserId,
+          toUserId: payload.toUserId,
+          fromWalletId: payload.fromWalletId || '',
+          toWalletId: payload.toWalletId || '',
+          createdAt: nowIso,
+          updatedAt: nowIso
+        };
+        month.expenses.unshift(rec);
+        if (reqId) stateObj.processedRequestIds.push(reqId);
+        applyWalletImpact(rec, stateObj.wallets, 1);
+        return { ok: true, record: rec };
+      }
+
+      function calcMonthSummary(month, options = {}) {
+        const totalIncomeP = ((month && month.incomes) || []).reduce((s, i) => s + toP(i.amount), 0);
+        const totalPlannedP = ((month && month.budgets) || []).reduce((s, b) => s + toP(b.planned), 0);
+        const expenses = (month && month.expenses) || [];
+
+        let totalSpentP = 0;
+        let directSalaryP = 0;
+        const byUserP = { mahmoud: { p: 0, count: 0 }, nora: { p: 0, count: 0 } };
+        const byBudgetP = {};
+        const byBudgetCount = {};
+        const byCatP = {};
+
+        expenses.forEach(e => {
+          const kind = getTxKind(e);
+          if (kind === 'transfer' || kind === 'settlement') return;
+          const sign = kind === 'refund' ? -1 : 1;
+          const amtP = toP(e.amount) * sign;
+          totalSpentP += amtP;
+          const uid = e.userId === 'nora' ? 'nora' : 'mahmoud';
+          byUserP[uid].p += amtP;
+          byUserP[uid].count += 1;
+          if (e.budgetId && e.budgetId !== '__direct_salary__') {
+            byBudgetP[e.budgetId] = (byBudgetP[e.budgetId] || 0) + amtP;
+          } else if (e.budgetId === '__direct_salary__') {
+            directSalaryP += amtP;
+          }
+          const bid = e.budgetId || '__direct_salary__';
+          byBudgetCount[bid] = (byBudgetCount[bid] || 0) + 1;
+          byCatP[e.catId] = (byCatP[e.catId] || 0) + amtP;
+        });
+
+        let unpaidCommitmentsP = 0;
+        if (month && month.unpaidCommitments !== undefined && month.unpaidCommitments !== null) {
+          unpaidCommitmentsP = Math.max(0, toP(month.unpaidCommitments));
+        } else {
+          ((month && month.budgets) || []).forEach(b => {
+            if (b.type === 'fixed' || b.isFixed) {
+              const remP = toP(b.planned) - (byBudgetP[b.id] || 0);
+              if (remP > 0) unpaidCommitmentsP += remP;
+            }
+          });
+        }
+
+        const reservedSavingsP = month && month.reservedSavings !== undefined && month.reservedSavings !== null
+          ? Math.max(0, toP(month.reservedSavings))
+          : 0;
+
+        const trueAvailableP = totalIncomeP - totalSpentP - unpaidCommitmentsP - reservedSavingsP;
+        const totalIncome = fromP(totalIncomeP);
+        const totalPlanned = fromP(totalPlannedP);
+        const unallocated = fromP(totalIncomeP - totalPlannedP);
+        const totalSpent = fromP(totalSpentP);
+        const remaining = fromP(totalIncomeP - totalSpentP);
+        const unpaidCommitments = fromP(unpaidCommitmentsP);
+        const reservedSavings = fromP(reservedSavingsP);
+        const trueAvailable = fromP(trueAvailableP);
+        const directSalarySpent = fromP(directSalaryP);
+
+        const byUser = {
+          mahmoud: { total: fromP(byUserP.mahmoud.p), count: byUserP.mahmoud.count },
+          nora: { total: fromP(byUserP.nora.p), count: byUserP.nora.count }
+        };
+        const byBudget = {};
+        Object.keys(byBudgetP).forEach(k => { byBudget[k] = fromP(byBudgetP[k]); });
+        const byCat = {};
+        Object.keys(byCatP).forEach(k => { byCat[k] = fromP(byCatP[k]); });
+
+        const fixedPlanned = ((month && month.budgets) || []).filter(b => b.type === 'fixed' || b.isFixed).reduce((s, b) => s + (Number(b.planned) || 0), 0);
+        const varPlanned = ((month && month.budgets) || []).filter(b => b.type !== 'fixed' && !b.isFixed).reduce((s, b) => s + (Number(b.planned) || 0), 0);
+
+        const [yStr, mStr] = ((month && month.key) || '2026-12').split('-');
+        const yNum = Number(yStr) || 2026;
+        const mNum = Number(mStr) || 12;
+        const daysInMonth = new Date(yNum, mNum, 0).getDate() || 30;
+        const cairoNow = options.nowParts || getCairoDateParts(options.nowDate);
+        const isCurrentMonth = cairoNow.year === yNum && cairoNow.month === mNum;
+        const isPastMonth = (cairoNow.year > yNum) || (cairoNow.year === yNum && cairoNow.month > mNum);
+        const daysLeft = options.daysLeftOverride
+          ? Math.max(1, Number(options.daysLeftOverride))
+          : (isCurrentMonth ? Math.max(1, daysInMonth - cairoNow.day + 1) : (isPastMonth ? 1 : daysInMonth));
+        const daysElapsed = isCurrentMonth ? Math.max(1, cairoNow.day) : daysInMonth;
+
+        const dailySafe = trueAvailable > 0 ? Math.floor(trueAvailable / daysLeft) : 0;
+        const weeklySafe = trueAvailable > 0 ? Math.floor((trueAvailable / daysLeft) * Math.min(7, daysLeft)) : 0;
+
+        const alerts = [];
+        ((month && month.budgets) || []).forEach(b => {
+          const spent = byBudget[b.id] || 0;
+          const planned = Number(b.planned) || 0;
+          if (planned > 0 && spent >= planned * 0.8) {
+            alerts.push({ name: b.name, spent, planned, pct: Math.round((spent / planned) * 100), over: spent > planned });
+          }
+        });
+
+        const savingsRate = totalIncome > 0 ? Math.round(((totalIncome - totalSpent) / totalIncome) * 100) : 0;
+        const dailyAverage = totalSpent > 0 ? fromP(Math.round(totalSpentP / daysElapsed)) : 0;
+        const projectedTotalP = Math.round((totalSpentP / daysElapsed) * daysInMonth);
+        const forecastedEndBalance = fromP(totalIncomeP - projectedTotalP);
+
+        const budgetRows = ((month && month.budgets) || []).map(b => {
+          const plannedP = toP(b.planned);
+          const spentP = toP(byBudget[b.id] || 0);
+          const remP = plannedP - spentP;
+          const pct = plannedP > 0 ? Math.round((spentP / plannedP) * 100) : (spentP > 0 ? 100 : 0);
+          return {
+            id: b.id, name: b.name, icon: b.icon || '📌', type: b.type || 'variable',
+            planned: fromP(plannedP), spent: fromP(spentP),
+            remaining: fromP(remP), pct, count: byBudgetCount[b.id] || 0
+          };
+        }).sort((a, b) => b.spent - a.spent);
+
+        return {
+          totalIncome, totalPlanned, unallocated, totalSpent, remaining,
+          unpaidCommitments, reservedSavings, trueAvailable,
+          byUser, byBudget, byBudgetCount, byCat, directSalarySpent,
+          fixedPlanned, varPlanned, daysInMonth, daysElapsed, daysLeft,
+          isCurrentMonth, isPastMonth, dailySafe, weeklySafe,
+          dailyAverage, forecastedEndBalance, budgetRows, alerts, savingsRate
+        };
+      }
+
+      function filterExpenses(month, filter = {}, catNameLookup = null) {
+        const all = (month && month.expenses) || [];
+        const q = (filter.search || '').trim().toLowerCase();
+        const filtered = all.filter(e => {
+          if (filter.user && filter.user !== 'all' && e.userId !== filter.user) return false;
+          if (filter.catId && filter.catId !== 'all' && e.catId !== filter.catId) return false;
+          if (filter.budgetId && filter.budgetId !== 'all' && e.budgetId !== filter.budgetId) return false;
+          if (filter.walletId && filter.walletId !== 'all' && e.walletId !== filter.walletId && e.fromWalletId !== filter.walletId) return false;
+          if (filter.kind && filter.kind !== 'all' && getTxKind(e) !== filter.kind) return false;
+          if (filter.dateFrom && (e.date || '') < filter.dateFrom) return false;
+          if (filter.dateTo && (e.date || '') > filter.dateTo) return false;
+          if (filter.minAmount !== '' && filter.minAmount !== undefined && Number(e.amount) < Number(filter.minAmount)) return false;
+          if (filter.maxAmount !== '' && filter.maxAmount !== undefined && Number(e.amount) > Number(filter.maxAmount)) return false;
+          if (q) {
+            const cName = typeof catNameLookup === 'function' ? catNameLookup(e.catId) : (e.catId || '');
+            const hay = `${e.itemName || ''} ${e.subName || ''} ${e.note || ''} ${cName}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const sortBy = filter.sortBy || 'date';
+        const sortDir = filter.sortDir === 'asc' ? 1 : -1;
+        filtered.sort((a, b) => {
+          if (sortBy === 'amount') return (toP(a.amount) - toP(b.amount)) * sortDir;
+          if (sortBy === 'itemName') return String(a.itemName || '').localeCompare(String(b.itemName || ''), 'ar') * sortDir;
+          return ((a.date || '') + (a.time || '')).localeCompare((b.date || '') + (b.time || '')) * sortDir;
+        });
+
+        let netTotalP = 0;
+        filtered.forEach(e => {
+          const k = getTxKind(e);
+          if (k === 'transfer' || k === 'settlement') return;
+          netTotalP += toP(e.amount) * (k === 'refund' ? -1 : 1);
+        });
+        return { items: filtered, count: filtered.length, netTotal: fromP(netTotalP) };
+      }
+
+      function simulatePurchase(trueAvailable, purchaseAmount) {
+        const availP = toP(trueAvailable);
+        const buyP = Math.max(0, toP(purchaseAmount));
+        const afterP = availP - buyP;
+        const deficit = afterP < 0 ? fromP(Math.abs(afterP)) : 0;
+        return {
+          beforeAvailable: fromP(availP),
+          purchaseAmount: fromP(buyP),
+          afterAvailable: fromP(afterP),
+          deficit,
+          isAffordable: afterP >= 0
+        };
+      }
+
+      function safeCompareMonths(currentVal, baseVal) {
+        const curP = toP(currentVal);
+        const baseP = toP(baseVal);
+        if (baseP === 0) {
+          return { pct: null, diff: fromP(curP), label: curP === 0 ? 'متساوي (0%)' : 'فترة الأساس صفر' };
+        }
+        const pct = Math.round(((curP - baseP) / Math.abs(baseP)) * 100);
+        return { pct, diff: fromP(curP - baseP), label: `${pct > 0 ? '+' : ''}${pct}%` };
+      }
+
+      return {
+        toP, fromP, addAmounts, getCairoDateParts, getTxKind,
+        applyWalletImpact, deleteTransaction, restoreTransaction, editTransaction,
+        calcSettlement, recordSettlement, calcMonthSummary,
+        filterExpenses, simulatePurchase, safeCompareMonths
+      };
+    })();
+    window.BaytnaEngine = BaytnaEngine;
     const __pinRuntime = { failed: 0, lockedUntil: 0 };
     window.__baytnaErrors = [];
     window.addEventListener('error', (ev) => { window.__baytnaErrors.push(String(ev.message || 'Error')); });
@@ -938,7 +1316,7 @@
     let state = loadState();
     let isAuthenticated = false;
     let activeTab = 'dashboard'; // dashboard | budget | expenses | basket | settings
-    let expenseFilter = { user: 'all', catId: 'all', budgetId: 'all', search: '' };
+    let expenseFilter = { user: 'all', catId: 'all', budgetId: 'all', walletId: 'all', kind: 'all', dateFrom: '', dateTo: '', minAmount: '', maxAmount: '', search: '', sortBy: 'date', sortDir: 'desc' };
     let budgetTypeFilter = 'all';
     let budgetStatusFilter = 'all'; // all | under | near | over
     let basketPickerState = { catId: 'produce', subName: 'خضار يومي وأساسي', selected: [], isCustom: false };
@@ -1600,93 +1978,7 @@
     }
 
     function calcMonthSummary(month) {
-      const totalIncomeP = (month.incomes || []).reduce((s, i) => s + toPiasters(i.amount), 0);
-      const totalPlannedP = (month.budgets || []).reduce((s, b) => s + toPiasters(b.planned), 0);
-      const totalIncome = fromPiasters(totalIncomeP);
-      const totalPlanned = fromPiasters(totalPlannedP);
-      const unallocated = fromPiasters(totalIncomeP - totalPlannedP);
-
-      const expenses = month.expenses || [];
-      let totalSpentP = 0, directSalaryP = 0;
-      const byUserP = { mahmoud: { p: 0, count: 0 }, nora: { p: 0, count: 0 } };
-      const byBudgetP = {};
-      const byCatP = {};
-
-      expenses.forEach(e => {
-        if (e.kind === 'transfer') return;
-        const sign = e.isRefund ? -1 : 1;
-        const amtP = toPiasters(e.amount) * sign;
-        totalSpentP += amtP;
-        const uid = e.userId === 'nora' ? 'nora' : 'mahmoud';
-        byUserP[uid].p += amtP;
-        byUserP[uid].count += 1;
-        if (e.budgetId && e.budgetId !== DIRECT_SALARY_ID) {
-          byBudgetP[e.budgetId] = (byBudgetP[e.budgetId] || 0) + amtP;
-        } else if (e.budgetId === DIRECT_SALARY_ID) {
-          directSalaryP += amtP;
-        }
-        byCatP[e.catId] = (byCatP[e.catId] || 0) + amtP;
-      });
-
-      const totalSpent = fromPiasters(totalSpentP);
-      const remaining = fromPiasters(totalIncomeP - totalSpentP);
-      const directSalarySpent = fromPiasters(directSalaryP);
-      const byUser = {
-        mahmoud: { total: fromPiasters(byUserP.mahmoud.p), count: byUserP.mahmoud.count },
-        nora: { total: fromPiasters(byUserP.nora.p), count: byUserP.nora.count }
-      };
-      const byBudget = {};
-      Object.keys(byBudgetP).forEach(k => { byBudget[k] = fromPiasters(byBudgetP[k]); });
-      const byCat = {};
-      Object.keys(byCatP).forEach(k => { byCat[k] = fromPiasters(byCatP[k]); });
-
-      const fixedPlanned = (month.budgets || []).filter(b => b.type === 'fixed').reduce((s, b) => s + (Number(b.planned) || 0), 0);
-      const varPlanned = (month.budgets || []).filter(b => b.type === 'variable').reduce((s, b) => s + (Number(b.planned) || 0), 0);
-
-      // Daily & Weekly safe spend calculation
-      const [yStr, mStr] = (month.key || '2026-11').split('-');
-      const daysInMonth = new Date(Number(yStr), Number(mStr), 0).getDate() || 30;
-      const now = new Date();
-      const isSameMonth = now.getFullYear() === Number(yStr) && (now.getMonth() + 1) === Number(mStr);
-      const daysLeft = isSameMonth ? Math.max(1, daysInMonth - now.getDate() + 1) : daysInMonth;
-      const weeksLeft = Math.max(1, daysLeft / 7);
-      const dailySafe = remaining > 0 ? Math.floor(remaining / daysLeft) : 0;
-      const weeklySafe = remaining > 0 ? Math.floor(remaining / weeksLeft) : 0;
-
-      const alerts = [];
-      (month.budgets || []).forEach(b => {
-        const spent = byBudget[b.id] || 0;
-        const planned = Number(b.planned) || 0;
-        if (planned > 0 && spent >= planned * 0.8) {
-          alerts.push({ name: b.name, spent, planned, pct: Math.round((spent / planned) * 100), over: spent > planned });
-        }
-      });
-
-      const savingsRate = totalIncome > 0 ? Math.round(((totalIncome - totalSpent) / totalIncome) * 100) : 0;
-      const daysElapsed = isSameMonth ? Math.max(1, now.getDate()) : daysInMonth;
-      const dailyAverage = totalSpent > 0 ? fromPiasters(Math.round(totalSpentP / daysElapsed)) : 0;
-      const projectedTotalP = Math.round((totalSpentP / daysElapsed) * daysInMonth);
-      const forecastedEndBalance = fromPiasters(totalIncomeP - projectedTotalP);
-
-      const byBudgetCount = {};
-      expenses.forEach(e => {
-        if (e.kind === 'transfer') return;
-        const bid = e.budgetId || DIRECT_SALARY_ID;
-        byBudgetCount[bid] = (byBudgetCount[bid] || 0) + 1;
-      });
-      const budgetRows = (month.budgets || []).map(b => {
-        const plannedP = toPiasters(b.planned);
-        const spentP = toPiasters(byBudget[b.id] || 0);
-        const remP = plannedP - spentP;
-        const pct = plannedP > 0 ? Math.round((spentP / plannedP) * 100) : (spentP > 0 ? 100 : 0);
-        return {
-          id: b.id, name: b.name, icon: b.icon || '📌', type: b.type || 'variable',
-          planned: fromPiasters(plannedP), spent: fromPiasters(spentP),
-          remaining: fromPiasters(remP), pct, count: byBudgetCount[b.id] || 0
-        };
-      }).sort((a, b) => b.spent - a.spent);
-
-      return { totalIncome, totalPlanned, unallocated, totalSpent, remaining, byUser, byBudget, byBudgetCount, byCat, directSalarySpent, fixedPlanned, varPlanned, daysInMonth, daysElapsed, daysLeft, dailySafe, weeklySafe, dailyAverage, forecastedEndBalance, budgetRows, alerts, savingsRate };
+      return BaytnaEngine.calcMonthSummary(month);
     }
 
     // =========================================================================
@@ -1859,7 +2151,7 @@
       const allMonthKeys = Object.keys(state.months).sort().reverse();
 
       container.innerHTML = `
-        <!-- V7.0 Quick Control Strip -->
+        <!-- V8.0 Quick Control Strip -->
         <section class="grid grid-cols-4 gap-1.5 bg-white dark:bg-slate-800 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm text-[10.5px] font-extrabold text-slate-700 dark:text-slate-200">
           <button id="btnPrivacyMode" type="button" class="fintech-pill py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 hover:bg-slate-100 flex items-center justify-center gap-1">👁️ <span>الأرقام</span></button>
           <button id="btnReadOnlyMode" type="button" class="fintech-pill py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 hover:bg-slate-100 flex items-center justify-center gap-1">🛡️ <span>مشاهدة</span></button>
@@ -1869,18 +2161,32 @@
           </button>
           <button id="btnLockApp" type="button" class="fintech-pill py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 flex items-center justify-center gap-1">🔒 <span>قفل</span></button>
         </section>
-        <!-- Hero Wallet Card with Daily + Weekly Safe Spend -->
-        <section class="hero-card bg-gradient-to-br from-brand-700 via-brand-800 to-slate-900 rounded-2xl p-4 text-white shadow-lg">
+        <!-- V8.0 Hero Wallet Card: True Available + Daily Mint Badge + How We Calculated -->
+        <section class="hero-card bg-gradient-to-br from-brand-700 via-brand-800 to-slate-900 rounded-2xl p-4 text-white shadow-lg tabular-nums">
           <div class="flex items-center justify-between text-xs text-teal-100">
-            <span>المتبقي من دخل ${escapeHtml(month.label)}</span>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${sum.remaining >= 0 ? 'bg-emerald-400/20 text-emerald-200' : 'bg-rose-500/30 text-rose-200'}">
-              ${sum.remaining >= 0 ? ('فائض ' + sum.savingsRate + '%') : 'عجز'}
+            <div class="flex items-center gap-1.5">
+              <span>المتاح الحقيقي (${escapeHtml(month.label)})</span>
+              ${month.locked ? `<span class="px-2 py-0.5 rounded-full bg-amber-400/25 text-amber-200 text-[10px] font-black">🔒 شهر مغلق</span>` : ''}
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold ${sum.trueAvailable >= 0 ? 'bg-emerald-400/25 text-emerald-100' : 'bg-rose-500/35 text-rose-100'}">
+              ${sum.trueAvailable >= 0 ? ('ميزانية اليوم: ' + fmt(sum.dailySafe) + ' ج') : ('عجز ' + fmt(Math.abs(sum.trueAvailable)) + ' ج')}
             </span>
           </div>
           <div class="mt-1 flex items-baseline gap-1.5">
-            <span class="text-3xl font-black tracking-tight">${fmt(sum.remaining)}</span>
+            <span class="text-3xl font-black tracking-tight">${fmt(sum.trueAvailable)}</span>
             <span class="text-sm text-teal-200 font-semibold">جنيه</span>
           </div>
+
+          <details class="mt-2 bg-white/10 rounded-xl border border-white/15 px-3 py-1.5 text-[11px]">
+            <summary class="cursor-pointer font-bold text-teal-100 select-none">ℹ️ إزاي حسبنا المتاح؟</summary>
+            <div class="mt-2 space-y-1 text-teal-50 border-t border-white/10 pt-1.5">
+              <div class="flex justify-between"><span>إجمالي الدخل</span><span class="font-bold">${fmt(sum.totalIncome)} ج</span></div>
+              <div class="flex justify-between"><span>− صافي المصروف الفعلي</span><span class="font-bold text-amber-200">${fmt(sum.totalSpent)} ج</span></div>
+              <div class="flex justify-between"><span>− التزامات ثابتة غير مدفوعة</span><span class="font-bold text-sky-200">${fmt(sum.unpaidCommitments)} ج</span></div>
+              <div class="flex justify-between"><span>− ادخار محجوز</span><span class="font-bold text-emerald-200">${fmt(sum.reservedSavings)} ج</span></div>
+              <div class="flex justify-between border-t border-white/15 pt-1 font-black"><span>= المتاح الحقيقي</span><span>${fmt(sum.trueAvailable)} ج</span></div>
+            </div>
+          </details>
 
           <!-- Daily + Weekly Safe Spend Side by Side -->
           <div class="grid grid-cols-2 gap-2 mt-2.5">
@@ -1924,9 +2230,14 @@
               <div class="text-sm font-extrabold ${sum.forecastedEndBalance >= 0 ? 'text-emerald-200' : 'text-rose-300'}">${fmt(sum.forecastedEndBalance)}</div>
             </div>
           </div>
-          <button type="button" id="btnHeroSummary" class="mt-3 w-full py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-extrabold flex items-center justify-center gap-1.5 transition">
-            <span>📋 فتح ملخص الشهر الشامل وتفاصيل كل بند</span>
-          </button>
+          <div class="grid grid-cols-2 gap-2 mt-3">
+            <button type="button" id="btnHeroSummary" class="touch-target py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-xs font-extrabold flex items-center justify-center gap-1 transition">
+              <span>📋 ملخص الشهر</span>
+            </button>
+            <button type="button" id="btnSimulatePurchase" class="touch-target py-2 rounded-xl bg-emerald-400/20 hover:bg-emerald-400/30 border border-emerald-300/30 text-xs font-extrabold flex items-center justify-center gap-1 transition">
+              <span>🧮 محاكاة شراء</span>
+            </button>
+          </div>
         </section>
 
         <!-- Unified Collapsible Smart Insights & Alerts -->
@@ -2135,6 +2446,34 @@
       `;
 
       document.getElementById('btnHeroSummary').addEventListener('click', () => { activeTab = 'summary'; renderAll(); });
+      const btnSim = document.getElementById('btnSimulatePurchase');
+      if (btnSim) btnSim.addEventListener('click', () => {
+        showModal(`
+          <div class="p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black">🧮 محاكاة شراء قبل الدفع</h3>
+              <button type="button" onclick="closeModal()" class="touch-target p-1.5 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-500">✕</button>
+            </div>
+            <p class="text-[11px] text-slate-500">المتاح الحقيقي الحالي: <strong class="text-brand-700 dark:text-teal-300">${fmt(sum.trueAvailable)} ج</strong> (لن يتم تعديل أي سجل)</p>
+            <input id="simBuyAmt" type="number" inputmode="decimal" placeholder="أدخل مبلغ الشراء المتوقع (مثال: 10000)" class="w-full px-3 py-2.5 text-sm font-bold rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-900" />
+            <div id="simResultBox" class="hidden p-3 rounded-xl text-xs space-y-1"></div>
+            <button type="button" id="btnRunSim" class="touch-target w-full py-2.5 rounded-xl bg-brand-700 text-white text-xs font-black">احسب الأثر الآن</button>
+          </div>
+        `);
+        document.getElementById('btnRunSim').addEventListener('click', () => {
+          const val = Number(document.getElementById('simBuyAmt').value) || 0;
+          const res = BaytnaEngine.simulatePurchase(sum.trueAvailable, val);
+          const box = document.getElementById('simResultBox');
+          box.classList.remove('hidden');
+          if (res.deficit > 0) {
+            box.className = 'p-3 rounded-xl text-xs space-y-1 bg-rose-50 dark:bg-rose-950/40 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800';
+            box.innerHTML = `<div class="font-black">⚠️ سيحدث عجز بقيمة ${fmt(res.deficit)} ج</div><div>المتاح بعد الشراء: ${fmt(res.afterAvailable)} ج</div>`;
+          } else {
+            box.className = 'p-3 rounded-xl text-xs space-y-1 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800';
+            box.innerHTML = `<div class="font-black">✅ الشراء آمن داخل المتاح</div><div>المتبقي بعد الشراء: ${fmt(res.afterAvailable)} ج</div>`;
+          }
+        });
+      });
       const heroSec = document.getElementById('btnHeroSummary').closest('section');
       const pBtnD = document.getElementById('btnPrivacyMode');
       if (pBtnD) pBtnD.onclick = () => { state.privacyMode = !state.privacyMode; localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); };
@@ -2538,19 +2877,9 @@
       const todayStr = getLocalTodayStr();
       const todayTotal = all.filter(e => e.date === todayStr).reduce((s, e) => s + (Number(e.amount) || 0), 0);
 
-      const filtered = all.filter(e => {
-        if (expenseFilter.user !== 'all' && e.userId !== expenseFilter.user) return false;
-        if (expenseFilter.catId !== 'all' && e.catId !== expenseFilter.catId) return false;
-        if (expenseFilter.budgetId !== 'all' && e.budgetId !== expenseFilter.budgetId) return false;
-        if (expenseFilter.search.trim()) {
-          const q = expenseFilter.search.trim().toLowerCase();
-          const hay = `${e.itemName} ${e.subName} ${e.note || ''} ${getCatById(e.catId).name}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
-        return true;
-      }).sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
-
-      const filteredTotal = filtered.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const filterRes = BaytnaEngine.filterExpenses(month, expenseFilter, (cid) => getCatById(cid).name);
+      const filtered = filterRes.items;
+      const filteredTotal = filterRes.netTotal;
 
       const grouped = {};
       filtered.forEach(e => {
@@ -2618,10 +2947,14 @@
 
         <!-- Grouped Daily List -->
         ${filtered.length === 0 ? `
-          <div class="bg-white dark:bg-slate-800 rounded-2xl p-8 border border-slate-200 dark:border-slate-700 text-center">
-            <div class="text-3xl mb-2">🧾</div>
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-8 border border-slate-200 dark:border-slate-700 text-center space-y-2">
+            <div class="text-3xl">🧾</div>
             <div class="text-sm font-extrabold text-slate-700 dark:text-slate-200">لا توجد مصروفات مطابقة</div>
-            <button type="button" id="btnEmptyAddExp" class="mt-3 px-4 py-2 rounded-xl bg-brand-700 text-white text-xs font-bold">+ تسجيل مصروف الآن</button>
+            <div class="text-xs text-slate-400">الإجمالي: 0 ج</div>
+            <div class="flex justify-center gap-2 pt-1">
+              <button type="button" id="btnResetExpFilters" class="touch-target px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-bold">↺ إزالة الفلاتر</button>
+              <button type="button" id="btnEmptyAddExp" class="touch-target px-4 py-2 rounded-xl bg-brand-700 text-white text-xs font-bold">+ تسجيل مصروف</button>
+            </div>
           </div>
         ` : Object.keys(grouped).map(dateKey => {
           const dayItems = grouped[dateKey];
@@ -2723,11 +3056,13 @@
             month.expenses.unshift({ ...ex, id: 'exp_' + Date.now() + '_sw', date: getLocalTodayStr(), time: nowTime, reaction: '', createdAt: nowIso, updatedAt: nowIso });
             saveState(); renderAll(); showToast(`🔁 تم تكرار "${ex.itemName}"`);
           } else if (dx < -70 && canEditRecord(ex.userId)) {
-            const bk = { ...ex };
-            month.expenses = month.expenses.filter(x => x.id !== eid);
+            if (month.locked) { showToast('🔒 الشهر مغلق — أعد فتحه للحذف', 'warn'); return; }
+            const bk = BaytnaEngine.deleteTransaction(state, month, eid);
+            if (!bk) return;
             saveState(); renderAll();
             showToast(`🗑️ تم حذف "${bk.itemName}"`, 'warn', () => {
-              month.expenses.unshift(bk); saveState(); renderAll(); showToast('↩️ تم الاسترجاع');
+              BaytnaEngine.restoreTransaction(state, month, bk);
+              saveState(); renderAll(); showToast('↩️ تم الاسترجاع وعكس المحفظة');
             });
           }
         }, { passive: true });
@@ -2773,14 +3108,15 @@
         });
         document.getElementById('actDelExp').addEventListener('click', () => {
           if (!isOwner) { showToast('الحذف متاح لصاحب المصروف فقط', 'error'); return; }
+          if (month.locked) { showToast('🔒 الشهر مغلق — أعد فتحه للحذف', 'warn'); return; }
           closeModal();
           openConfirmModal(`حذف مصروف "${ex.itemName}" (${fmt(ex.amount)} ج)؟`, () => {
-            const backupEx = { ...ex };
-            month.expenses = month.expenses.filter(x => x.id !== ex.id);
+            const backupEx = BaytnaEngine.deleteTransaction(state, month, ex.id);
+            if (!backupEx) return;
             saveState(); renderAll();
             showToast('تم حذف المصروف', 'warn', () => {
-              month.expenses.unshift(backupEx);
-              saveState(); renderAll(); showToast('تم استرجاع المصروف');
+              BaytnaEngine.restoreTransaction(state, month, backupEx);
+              saveState(); renderAll(); showToast('تم استرجاع المصروف وعكس المحفظة');
             });
           });
         });
@@ -2835,6 +3171,11 @@
       document.getElementById('expCatFilter').addEventListener('change', ev => { expenseFilter.catId = ev.target.value; renderAll(); });
       document.getElementById('expBudFilter').addEventListener('change', ev => { expenseFilter.budgetId = ev.target.value; renderAll(); });
 
+      const resetFBtn = document.getElementById('btnResetExpFilters');
+      if (resetFBtn) resetFBtn.addEventListener('click', () => {
+        expenseFilter = { user: 'all', catId: 'all', budgetId: 'all', walletId: 'all', kind: 'all', dateFrom: '', dateTo: '', minAmount: '', maxAmount: '', search: '', sortBy: 'date', sortDir: 'desc' };
+        renderAll();
+      });
       const emptyBtn = document.getElementById('btnEmptyAddExp');
       if (emptyBtn) emptyBtn.addEventListener('click', () => openExpenseModal());
 
@@ -2852,13 +3193,17 @@
           const exp = all.find(x => x.id === btn.dataset.delExp);
           if (!exp) return;
           if (!canEditRecord(exp.userId)) { showToast(`لا يمكن حذف مصروف أضافه ${state.users[exp.userId].name}`, 'warn'); return; }
+          if (month.locked) { showToast('🔒 الشهر مغلق — أعد فتحه للحذف', 'warn'); return; }
           openConfirmModal(`حذف "${exp.itemName}" (${fmt(exp.amount)} ج)؟`, () => {
-            month.expenses = month.expenses.filter(x => x.id !== exp.id);
-            state.deletedIds.push(exp.id);
+            const bk = BaytnaEngine.deleteTransaction(state, month, exp.id);
+            if (!bk) return;
             logActivity(`حذف مصروف "${exp.itemName}" (${fmt(exp.amount)} ج)`);
             saveState();
             renderAll();
-            showToast('تم حذف المصروف');
+            showToast('تم حذف المصروف', 'warn', () => {
+              BaytnaEngine.restoreTransaction(state, month, bk);
+              saveState(); renderAll(); showToast('↩️ تم الاسترجاع وعكس المحفظة');
+            });
           });
         });
       });
@@ -5782,40 +6127,65 @@
     // =========================================================================
     function renderSettlementTab(container) {
       const month = getCurrentMonth();
-      const sum = calcMonthSummary(month);
-      const mSpent = sum.byUser.mahmoud.total;
-      const nSpent = sum.byUser.nora.total;
-      const total = mSpent + nSpent;
-      const half = total / 2;
-      const diff = Math.abs(mSpent - half);
-      const creditor = mSpent > nSpent ? 'محمود' : nSpent > mSpent ? 'نورا' : null;
-      const debtor = mSpent > nSpent ? 'نورا' : 'محمود';
+      const s = BaytnaEngine.calcSettlement(month);
+      const mName = state.users.mahmoud.name || 'محمود';
+      const nName = state.users.nora.name || 'نورا';
+      const creditorName = s.creditorId === 'mahmoud' ? mName : s.creditorId === 'nora' ? nName : null;
+      const debtorName = s.debtorId === 'mahmoud' ? mName : s.debtorId === 'nora' ? nName : null;
+      const wallets = ensureWalletsInitialized();
 
       container.innerHTML = `
-        <section class="bg-gradient-to-br from-indigo-700 via-brand-800 to-slate-900 rounded-2xl p-4 text-white shadow-md space-y-3">
+        <section class="bg-gradient-to-br from-indigo-700 via-brand-800 to-slate-900 rounded-2xl p-4 text-white shadow-md space-y-3 tabular-nums">
           <h2 class="text-base font-black">🤝 تسوية المناصفة (مين ليه عند مين؟)</h2>
-          <p class="text-[11px] text-indigo-100">حساب فرق المصروفات بين محمود ونورا لشهر ${escapeHtml(month.label)}</p>
+          <p class="text-[11px] text-indigo-100">حساب فرق المصروفات المشتركة بين ${escapeHtml(mName)} و${escapeHtml(nName)} لشهر ${escapeHtml(month.label)}</p>
           <div class="grid grid-cols-2 gap-2 text-center">
-            <div class="bg-white/10 rounded-xl p-2.5"><div class="text-[10px] text-sky-200">صرف محمود</div><div class="text-base font-black">${fmt(mSpent)} ج</div></div>
-            <div class="bg-white/10 rounded-xl p-2.5"><div class="text-[10px] text-pink-200">صرف نورا</div><div class="text-base font-black">${fmt(nSpent)} ج</div></div>
+            <div class="bg-white/10 rounded-xl p-2.5"><div class="text-[10px] text-sky-200">صرف ${escapeHtml(mName)} المشترك</div><div class="text-base font-black">${fmt(s.mahmoudSharedPaid)} ج</div></div>
+            <div class="bg-white/10 rounded-xl p-2.5"><div class="text-[10px] text-pink-200">صرف ${escapeHtml(nName)} المشترك</div><div class="text-base font-black">${fmt(s.noraSharedPaid)} ج</div></div>
           </div>
           <div class="bg-white/15 rounded-xl p-3 text-center">
-            ${creditor ? `<div class="text-xs font-bold">بالمناصفة (50/50): على <b>${debtor}</b> دفع <b>${fmt(diff)} ج</b> لصالح <b>${creditor}</b></div>` : `<div class="text-xs font-extrabold text-emerald-200">الحساب متساوي تماماً 100% 🎉</div>`}
+            ${creditorName && s.amountOwed > 0 ? `<div class="text-xs font-bold">بالمناصفة (50/50): المستحق على <b>${escapeHtml(debtorName)}</b> لصالح <b>${escapeHtml(creditorName)}</b> هو <b>${fmt(s.amountOwed)} ج</b></div>` : `<div class="text-xs font-extrabold text-emerald-200">الحساب متساوي تماماً والمستحق صفر 🎉</div>`}
           </div>
-          ${creditor && diff > 0 ? `<button type="button" id="btnSettleNow" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">✅ تسجيل تسوية (${fmt(diff)} ج)</button>` : ''}
+          ${creditorName && s.amountOwed > 0 ? `
+            <div class="bg-white/10 rounded-xl p-2.5 space-y-2">
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[10px] text-teal-100 mb-1">مبلغ التسوية (كلي أو جزئي)</label>
+                  <input id="settleAmountInput" type="number" step="0.01" value="${s.amountOwed}" class="w-full px-2.5 py-2 rounded-lg text-xs font-black text-slate-900 bg-white" />
+                </div>
+                <div>
+                  <label class="block text-[10px] text-teal-100 mb-1">محفظة الدافع (اختياري)</label>
+                  <select id="settleWalletSelect" class="w-full px-2 py-2 rounded-lg text-xs font-bold text-slate-900 bg-white">
+                    <option value="">بدون ربط بمحفظة</option>
+                    ${wallets.map(w => `<option value="${escapeHtml(w.id)}">${w.icon || '💳'} ${escapeHtml(w.name)}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <button type="button" id="btnSettleNow" class="touch-target w-full py-2.5 rounded-xl bg-emerald-400 text-slate-950 text-xs font-black">✅ تسجيل تسوية (${fmt(s.amountOwed)} ج)</button>
+            </div>
+          ` : ''}
         </section>
       `;
+
       const sBtn = document.getElementById('btnSettleNow');
       if (sBtn) sBtn.addEventListener('click', () => {
-        const nowIso = new Date().toISOString();
-        month.expenses.unshift({
-          id: 'settle_' + Date.now(), date: getLocalTodayStr(), time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
-          amount: diff, catId: 'other', subName: 'تسوية', itemName: `تسوية مناصفة (${debtor} ← ${creditor})`,
-          items: ['تسوية مناصفة'], budgetId: DIRECT_SALARY_ID, kind: 'transfer', userId: mSpent > nSpent ? 'nora' : 'mahmoud',
-          createdAt: nowIso, updatedAt: nowIso
+        if (month.locked) { showToast('🔒 الشهر مغلق — أعد فتحه للتعديل', 'warn'); return; }
+        const amt = Number(document.getElementById('settleAmountInput').value) || s.amountOwed;
+        if (amt <= 0) { showToast('أدخل مبلغ تسوية أكبر من صفر', 'error'); return; }
+        const fromWalletId = document.getElementById('settleWalletSelect') ? document.getElementById('settleWalletSelect').value : '';
+        const reqId = `settle_${month.key}_${s.debtorId}_${s.creditorId}_${BaytnaEngine.toP(amt)}_${(month.expenses || []).length}`;
+        const res = BaytnaEngine.recordSettlement(state, month, {
+          requestId: reqId,
+          amount: amt,
+          fromUserId: s.debtorId,
+          toUserId: s.creditorId,
+          fromWalletId,
+          date: getCairoTodayStr(),
+          time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+          itemName: `تسوية مناصفة (${debtorName} ← ${creditorName})`
         });
-        logActivity(`سجّل تسوية مناصفة بقيمة ${fmt(diff)} ج`);
-        saveState(); renderAll(); showToast('تم تسجيل التسوية');
+        if (res.duplicate) { showToast('تم تسجيل طلب التسوية بالفعل', 'warn'); return; }
+        logActivity(`سجّل تسوية مناصفة بقيمة ${fmt(amt)} ج`);
+        saveState(); renderAll(); showToast('تم تسجيل التسوية بنجاح ✅');
       });
     }
 
@@ -6576,8 +6946,17 @@
         state.userCategories = (state.userCategories || []).filter(x => x.id !== b.dataset.delUcat);
         saveState(); renderAll(); showToast('تم حذف الفئة المخصصة');
       }));
+      function getSanitizedStateForExport() {
+        const copy = JSON.parse(JSON.stringify(state));
+        if (copy.users) {
+          Object.keys(copy.users).forEach(uid => {
+            if (copy.users[uid]) delete copy.users[uid].pin;
+          });
+        }
+        return copy;
+      }
       document.getElementById('btnExportJsonBackup').addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const blob = new Blob([JSON.stringify(getSanitizedStateForExport(), null, 2)], { type: 'application/json' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
         a.download = `baytna_backup_${getLocalTodayStr()}.json`;
@@ -6671,7 +7050,7 @@
         showToast('تم نسخ كود Rules');
       });
       document.getElementById('btnCopySyncCode').addEventListener('click', () => {
-        copyTextSafe(btoa(unescape(encodeURIComponent(JSON.stringify(state)))));
+        copyTextSafe(btoa(unescape(encodeURIComponent(JSON.stringify(getSanitizedStateForExport())))));
         showToast('تم نسخ كود النسخة الاحتياطية');
       });
       document.getElementById('btnImportSyncCode').addEventListener('click', openImportSyncModal);
@@ -6692,12 +7071,15 @@
 
     function exportCurrentMonthCsv() {
       const month = getCurrentMonth();
-      const rows = [['التاريخ', 'الوقت', 'الصنف', 'الفئة', 'التصنيف الفرعي', 'بند الميزانية', 'المبلغ (ج)', 'المستخدم', 'ملاحظات']];
-      (month.expenses || []).forEach(e => {
+      const listToExport = BaytnaEngine.filterExpenses(month, expenseFilter, (cid) => getCatById(cid).name).items;
+      const rows = [['التاريخ', 'الوقت', 'النوع', 'الصنف', 'الفئة', 'التصنيف الفرعي', 'بند الميزانية', 'المبلغ (ج)', 'المستخدم', 'ملاحظات']];
+      listToExport.forEach(e => {
         const cat = getCatById(e.catId);
+        const kind = BaytnaEngine.getTxKind(e);
         const budName = e.budgetId === DIRECT_SALARY_ID ? 'مصروفات أخرى (من الراتب)' : ((month.budgets || []).find(b => b.id === e.budgetId)?.name || '');
         const usr = state.users[e.userId] || state.users.mahmoud;
-        rows.push([e.date, e.time || '', e.itemName, cat.name, e.subName || '', budName, e.amount, usr.name, e.note || '']);
+        const signedAmt = kind === 'refund' ? -Math.abs(Number(e.amount) || 0) : (Number(e.amount) || 0);
+        rows.push([e.date, e.time || '', kind, e.itemName, cat.name, e.subName || '', budName, signedAmt, usr.name, e.note || '']);
       });
       const csv = '\uFEFF' + rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\n');
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -7226,6 +7608,7 @@
     function openExpenseModal(existingExp = null, preBudgetId = '', preCatId = '') {
       if (state.readOnlyMode) { showToast('🛡️ وضع المشاهدة فقط مفعّل — افتح القفل للتعديل', 'warn'); return; }
       const month = getCurrentMonth();
+      if (month.locked) { showToast('🔒 هذا الشهر مغلق — أعد فتحه من إدارة الشهور للتعديل', 'warn'); return; }
       const usr = getActiveUser();
       const todayStr = getLocalTodayStr();
       // ALWAYS default to today's local date on new expenses
@@ -7669,20 +8052,14 @@ document.getElementById('btnToggleMiniCalc').addEventListener('click', () => {
         const wallets = ensureWalletsInitialized();
 
         if (existingExp) {
-          if (existingExp.walletId) {
-            const oldW = wallets.find(w => w.id === existingExp.walletId);
-            if (oldW) oldW.balance = (Number(oldW.balance) || 0) + (Number(existingExp.amount) || 0);
-          }
-          if (walletId) {
-            const newW = wallets.find(w => w.id === walletId);
-            if (newW) newW.balance = (Number(newW.balance) || 0) - amt;
-          }
-          existingExp.amount = amt; existingExp.catId = selectedCatId; existingExp.subName = savedSub;
-          existingExp.itemName = finalName; existingExp.items = [...selectedItems];
-          existingExp.budgetId = budgetId; existingExp.walletId = walletId; existingExp.date = dateVal;
-          existingExp.note = noteVal; existingExp.warrantyMonths = warrantyVal; existingExp.updatedAt = nowIso;
+          BaytnaEngine.editTransaction(state, month, existingExp, {
+            amount: amt, catId: selectedCatId, subName: savedSub,
+            itemName: finalName, items: [...selectedItems],
+            budgetId, walletId, date: dateVal,
+            note: noteVal, warrantyMonths: warrantyVal, updatedAt: nowIso
+          });
           logActivity(`عدّل مصروف "${finalName}" إلى ${fmt(amt)} ج`);
-          showToast('تم تعديل المصروف بنجاح');
+          showToast('تم تعديل المصروف والمحافظ بنجاح');
         } else {
           if (walletId) {
             const w = wallets.find(x => x.id === walletId);
