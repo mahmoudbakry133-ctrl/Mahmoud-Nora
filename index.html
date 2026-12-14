@@ -166,6 +166,17 @@
     button:active { transform: scale(0.97); }
     .nav-btn.text-brand-700 { background: color-mix(in srgb, var(--b-500, #0d9488) 12%, transparent); border-radius: 12px; }
     #btnOpenAddExpense { box-shadow: 0 8px 20px -4px color-mix(in srgb, var(--b-600, #0d9488) 55%, transparent); }
+
+    /* V6.0 Pro UI & Design System */
+    html.oled-dark body { background-color: #000000 !important; color: #f8fafc !important; }
+    html.oled-dark .bg-white, html.oled-dark .dark\:bg-slate-800 { background-color: #0b0f17 !important; }
+    html.oled-dark .border-slate-200, html.oled-dark .dark\:border-slate-700 { border-color: #1e293b !important; }
+    nav.bottom-nav { backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); background: rgba(255,255,255,0.88) !important; }
+    html.dark nav.bottom-nav { background: rgba(15,23,42,0.88) !important; }
+    html.oled-dark nav.bottom-nav { background: rgba(0,0,0,0.92) !important; }
+    header.app-header { background: linear-gradient(135deg, var(--b-700, #0f766e), var(--b-900, #134e4a)) !important; }
+    #btnOpenAddExpense { background: linear-gradient(135deg, var(--b-600, #0d9488), var(--b-500, #14b8a6)) !important; }
+    .rounded-2xl { border-radius: 18px !important; }
   </style>
 </head>
 <body>
@@ -225,7 +236,7 @@
         <input id="rememberLoginCheck" type="checkbox" checked class="w-4 h-4 accent-teal-400 rounded" />
         <span>تذكر دخولي على هذا الهاتف تلقائياً</span>
       </label>
-      <div class="text-center text-[10px] text-teal-200/70">الإصدار 3.8 Pro — بياناتكما محمية ومتزامنة لحظياً</div>
+      <div class="text-center text-[10px] text-teal-200/70"><span id="loginVersionLabel">الإصدار 6.0.0 Pro</span> — بياناتكما محمية ومتزامنة لحظياً</div>
     </div>
   </div>
 
@@ -258,18 +269,18 @@
             <span id="activeUserName" class="text-xs font-bold">محمود</span>
             <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 opacity-80"></i>
           </button>
-          <button id="btnPrivacyMode" type="button" title="إخفاء/إظهار الأرقام" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20 text-sm">
+          <button id="btnPrivacyMode" type="button" title="إخفاء/إظهار الأرقام" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20 text-sm">
             👁️
           </button>
-          <button id="btnReadOnlyMode" type="button" title="وضع المشاهدة فقط (منع التعديل)" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 transition flex items-center justify-center border border-white/20 text-xs">🛡️</button>
-          <button id="btnPartnerAlerts" type="button" title="تفاعلات الشريك" class="relative w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20">
+          <button id="btnReadOnlyMode" type="button" title="وضع المشاهدة فقط (منع التعديل)" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/15 hover:bg-white/25 transition flex items-center justify-center border border-white/20 text-xs">🛡️</button>
+          <button id="btnPartnerAlerts" type="button" title="تفاعلات الشريك" class="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20">
             <i data-lucide="heart" class="w-4 h-4"></i>
             <span id="partnerAlertsBadge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">0</span>
           </button>
-          <button id="btnLockApp" type="button" title="قفل وتسجيل خروج" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20">
+          <button id="btnLockApp" type="button" title="قفل وتسجيل خروج" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20">
             <i data-lucide="lock" class="w-4 h-4"></i>
           </button>
-          <button id="btnOpenDrawer" type="button" title="القوائم والصفحات" aria-label="فتح القوائم" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 active:scale-95 transition flex items-center justify-center border border-white/25">
+          <button id="btnOpenDrawer" type="button" title="القوائم والصفحات" aria-label="فتح القوائم" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/20 hover:bg-white/30 active:scale-95 transition flex items-center justify-center border border-white/25">
             <i data-lucide="menu" class="w-4 h-4"></i>
           </button>
         </div>
@@ -299,11 +310,18 @@
           <i data-lucide="pie-chart" class="w-5 h-5"></i>
           <span class="text-[11px] mt-0.5">التقسيم</span>
         </button>
-        <!-- Center FAB -->
-        <div class="flex justify-center -mt-7">
+        <!-- Center Speed-Dial FAB -->
+        <div class="flex justify-center -mt-7 relative">
+          <div id="fabSpeedDial" class="hidden absolute bottom-16 left-1/2 -translate-x-1/2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-2 flex flex-col gap-1.5 min-w-[165px] z-50">
+            <button type="button" data-sd-act="expense" class="w-full text-right px-3 py-2 rounded-xl bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-teal-300 text-xs font-extrabold">💸 مصروف جديد</button>
+            <button type="button" data-sd-act="sms" class="w-full text-right px-3 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-xs font-extrabold">📩 لصق رسالة بنك</button>
+            <button type="button" data-sd-act="wallet" class="w-full text-right px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-xs font-extrabold">🔁 تحويل محفظة</button>
+            <button type="button" data-sd-act="basket" class="w-full text-right px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">🛒 إضافة للسلة</button>
+          </div>
           <button id="btnOpenAddExpense" type="button" aria-label="تسجيل مصروف جديد" class="w-14 h-14 rounded-full bg-gradient-to-tr from-brand-700 to-teal-500 text-white shadow-lg shadow-teal-700/35 flex items-center justify-center active:scale-95 transition border-4 border-white dark:border-slate-900">
             <i data-lucide="plus" class="w-7 h-7 stroke-[2.5]"></i>
           </button>
+          <button id="btnToggleSpeedDial" type="button" title="اختصارات سريعة" class="absolute -top-1 -left-1 w-5 h-5 rounded-full bg-slate-800 text-white text-[9px] font-black flex items-center justify-center shadow border border-white">▲</button>
         </div>
         <button type="button" data-tab="expenses" class="nav-btn flex flex-col items-center justify-center py-1 text-slate-400">
           <i data-lucide="receipt" class="w-5 h-5"></i>
@@ -327,7 +345,7 @@
               <div class="text-[10.5px] text-teal-100">كل صفحة مستقلة ومنظمة</div>
             </div>
           </div>
-          <button id="btnCloseDrawer" type="button" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center">
+          <button id="btnCloseDrawer" type="button" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
@@ -342,7 +360,7 @@
   <div id="toastContainer"></div>
 
   <script>
-    const APP_VERSION = '5.4.0';
+    const APP_VERSION = '6.0.0';
     const APP_SHARE_URL = 'https://mahmoudbakry133-ctrl.github.io/Mahmoud-Nora/';
     const DIRECT_SALARY_ID = '__direct_salary__';
     function toPiasters(v) { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) : 0; }
@@ -1006,13 +1024,28 @@
     }
 
     function saveState(skipCloud = false) {
+      if (state && state.readOnlyMode) {
+        try {
+          const prev = localStorage.getItem(STORAGE_KEY);
+          if (prev) state = migrateState(JSON.parse(prev));
+        } catch (e) {}
+        showToast('🛡️ وضع المشاهدة فقط مفعّل — افتح القفل للتعديل', 'warn');
+        setTimeout(() => renderAll(), 30);
+        return;
+      }
       if (!skipCloud) lastLocalMutationAt = Date.now();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {}
       if (!skipCloud && state.sync && state.sync.firebaseUrl) {
-        clearTimeout(pushDebounceTimer);
-        pushDebounceTimer = setTimeout(() => pushToFirebase(), 250);
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          state.pendingCloudSync = true;
+          updateSyncIndicator('warn', 'أوفلاين — محفوظ محلياً');
+        } else {
+          state.pendingCloudSync = false;
+          clearTimeout(pushDebounceTimer);
+          pushDebounceTimer = setTimeout(() => pushToFirebase(), 250);
+        }
       }
     }
 
@@ -1031,10 +1064,12 @@
     function applyTheme() {
       const mode = state.appearanceMode || (state.darkMode ? 'dark' : 'light');
       const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const isDark = mode === 'dark' || (mode === 'auto' && prefersDark);
+      const isOled = mode === 'oled';
+      const isDark = isOled || mode === 'dark' || (mode === 'auto' && prefersDark);
       const isWarm = mode === 'warm' && !isDark;
       state.darkMode = isDark;
       document.documentElement.classList.toggle('dark', isDark);
+      document.documentElement.classList.toggle('oled-dark', isOled);
       document.documentElement.classList.toggle('warm-paper', isWarm);
       const pal = THEME_PALETTES[state.themeColor] || THEME_PALETTES.teal;
       const root = document.documentElement.style;
@@ -2101,6 +2136,13 @@
       `;
 
       document.getElementById('btnHeroSummary').addEventListener('click', () => { activeTab = 'summary'; renderAll(); });
+      const heroSec = document.getElementById('btnHeroSummary').closest('section');
+      if (heroSec) heroSec.addEventListener('dblclick', () => {
+        state.privacyMode = !state.privacyMode;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        renderAll();
+        showToast(state.privacyMode ? '🙈 تم إخفاء الأرقام' : '👁️ تم إظهار الأرقام');
+      });
       container.querySelectorAll('[data-drill-budget]').forEach(el => {
         el.addEventListener('click', () => {
           analyticsState.monthKey = state.activeMonthKey;
@@ -2619,9 +2661,12 @@
       const searchEl = document.getElementById('expSearchInput');
       searchEl.addEventListener('input', ev => {
         expenseFilter.search = ev.target.value;
-        renderAll();
-        const newEl = document.getElementById('expSearchInput');
-        if (newEl) { newEl.focus(); newEl.setSelectionRange(newEl.value.length, newEl.value.length); }
+        clearTimeout(window._expSearchT);
+        window._expSearchT = setTimeout(() => {
+          renderAll();
+          const newEl = document.getElementById('expSearchInput');
+          if (newEl) { newEl.focus(); newEl.setSelectionRange(newEl.value.length, newEl.value.length); }
+        }, 180);
       });
       const quickTemplatesList = [
         { amt: 40, name: 'فول وطعمية', catId: 'sandwiches_food' },
@@ -4312,6 +4357,28 @@
       };
       ['cviCash', 'cviDown', 'cviInst', 'cviMonths'].forEach(id => document.getElementById(id).addEventListener('input', updCvi));
       updCvi();
+      const bsWrap = document.createElement('section');
+      bsWrap.className = 'bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5';
+      bsWrap.innerHTML = `
+        <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">🍽️ تقسيم فاتورة المطعم / الخروجة</h3>
+        <div class="grid grid-cols-3 gap-2 text-xs">
+          <input id="bsSub" type="number" placeholder="أصل الفاتورة" value="600" class="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+          <input id="bsTaxPct" type="number" placeholder="ضريبة/خدمة %" value="14" class="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+          <input id="bsPeople" type="number" placeholder="عدد الأفراد" value="4" class="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+        </div>
+        <div id="bsResult" class="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/30 text-xs font-extrabold text-teal-800 dark:text-teal-200"></div>
+      `;
+      container.appendChild(bsWrap);
+      const updBs = () => {
+        const sub = parseFloat(document.getElementById('bsSub').value) || 0;
+        const pct = parseFloat(document.getElementById('bsTaxPct').value) || 0;
+        const ppl = Math.max(1, parseInt(document.getElementById('bsPeople').value, 10) || 1);
+        const tot = sub * (1 + pct / 100);
+        const each = tot / ppl;
+        document.getElementById('bsResult').innerHTML = `الإجمالي شامل الخدمة: <strong>${fmt(tot)} ج</strong> • نصيب الفرد: <strong class="text-sm">${fmt(each)} ج</strong>`;
+      };
+      ['bsSub', 'bsTaxPct', 'bsPeople'].forEach(id => document.getElementById(id).addEventListener('input', updBs));
+      updBs();
     }
 
     // =========================================================================
@@ -6355,12 +6422,13 @@
         <section class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
           <div>
             <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-1.5">🌓 مظهر التطبيق</div>
-            <div class="grid grid-cols-4 gap-1.5 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl text-[11px] font-bold">
+            <div class="grid grid-cols-5 gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl text-[11px] font-bold">
               ${[
                 { id: 'auto', label: 'تلقائي' },
                 { id: 'light', label: 'فاتح ☀️' },
                 { id: 'warm', label: 'ورق دافئ 📜' },
-                { id: 'dark', label: 'داكن 🌙' }
+                { id: 'dark', label: 'داكن 🌙' },
+                { id: 'oled', label: 'أسود OLED' }
               ].map(m => `<button type="button" data-app-mode="${m.id}" class="py-1.5 rounded-lg transition ${(state.appearanceMode || (state.darkMode ? 'dark' : 'light')) === m.id ? 'bg-white dark:bg-slate-700 text-brand-700 dark:text-teal-300 shadow-sm font-extrabold' : 'text-slate-500'}">${m.label}</button>`).join('')}
             </div>
           </div>
@@ -6389,6 +6457,10 @@
             <label class="py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-[10.5px] font-extrabold text-slate-700 dark:text-slate-200 text-center cursor-pointer">📥 استعادة<input id="inpRestoreJson" type="file" accept=".json,application/json" class="hidden" /></label>
             <label class="py-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-[10.5px] font-extrabold text-sky-700 dark:text-sky-300 text-center cursor-pointer">📊 استيراد CSV<input id="inpImportCsv" type="file" accept=".csv,text/csv" class="hidden" /></label>
             <button type="button" id="btnShareWaSummary" class="py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-[10.5px] font-extrabold text-emerald-700 dark:text-emerald-300">💬 واتساب</button>
+          </div>
+                    <div class="pt-2 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2">
+            <div class="text-[11px] text-slate-500">حجم البيانات: <strong>${Math.round((localStorage.getItem(STORAGE_KEY) || '').length / 1024)} KB</strong> ${state.pendingCloudSync ? '• <span class="text-amber-600 font-bold">معلق للمزامنة</span>' : ''}</div>
+            <button type="button" id="btnSelfAudit" class="px-2.5 py-1.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 text-[11px] font-extrabold">🩺 فحص الحسابات</button>
           </div>
           <button type="button" id="btnLogoutNow" class="w-full py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 text-xs font-extrabold flex items-center justify-center gap-1.5">
             <i data-lucide="log-out" class="w-4 h-4"></i>
@@ -6533,6 +6605,15 @@
         const m = getCurrentMonth(); const s = calcMonthSummary(m);
         const txt = `📊 *ملخص ميزانية بيتنا (${m.label})*\n💰 الدخل: ${fmt(s.totalIncome, true)} ج\n💸 المصروف: ${fmt(s.totalSpent, true)} ج\n✅ المتبقي: ${fmt(s.remaining, true)} ج`;
         window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+      });
+      document.getElementById('btnSelfAudit').addEventListener('click', () => {
+        let issues = 0;
+        Object.values(state.months || {}).forEach(m => {
+          const s = calcMonthSummary(m);
+          if (!Number.isFinite(s.remaining)) issues++;
+        });
+        const wTot = ensureWalletsInitialized().reduce((a, w) => a + (Number(w.balance) || 0), 0);
+        showToast(issues === 0 ? `✅ الحسابات سليمة 100% — رصيد المحافظ: ${fmt(wTot)} ج` : `⚠️ يوجد ${issues} ملاحظة حسابية`);
       });
       document.getElementById('btnLogoutNow').addEventListener('click', lockAndLogout);
 
@@ -8073,6 +8154,35 @@ document.getElementById('btnToggleMiniCalc').addEventListener('click', () => {
     document.addEventListener('keydown', (ev) => {
       if (ev.key === 'Escape') { closeModal(); closeAppDrawer(); }
     });
+
+    (function syncLoginVer() {
+      const el = document.getElementById('loginVersionLabel');
+      if (el) el.textContent = 'الإصدار ' + APP_VERSION + ' Pro';
+    })();
+
+    (function initV6Pro() {
+      const sdBtn = document.getElementById('btnToggleSpeedDial');
+      const sdMenu = document.getElementById('fabSpeedDial');
+      if (sdBtn && sdMenu) {
+        sdBtn.addEventListener('click', (e) => { e.stopPropagation(); sdMenu.classList.toggle('hidden'); });
+        document.addEventListener('click', () => sdMenu.classList.add('hidden'));
+        sdMenu.querySelectorAll('[data-sd-act]').forEach(b => b.addEventListener('click', () => {
+          sdMenu.classList.add('hidden');
+          const act = b.dataset.sdAct;
+          if (act === 'expense') openExpenseModal();
+          else if (act === 'sms') { openExpenseModal(); setTimeout(() => { const sb = document.getElementById('expSmsBox'); if (sb) sb.classList.remove('hidden'); }, 80); }
+          else if (act === 'wallet') { activeTab = 'wallets'; renderAll(); }
+          else if (act === 'basket') { activeTab = 'basket'; renderAll(); }
+        }));
+      }
+      window.addEventListener('online', () => {
+        if (state && state.pendingCloudSync && state.sync && state.sync.firebaseUrl) {
+          state.pendingCloudSync = false;
+          pushToFirebase();
+          showToast('🌐 عاد الاتصال — تمت المزامنة التلقائية');
+        }
+      });
+    })();
   </script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 {
-  "version": "5.4.0",
+  "version": "6.0.0",
   "updatedAt": "2026-12-14",
-  "notes": "V5.4 Enterprise Pro: Seasonal Planner, Cash vs Installment, CSV Import, Price Timeline, Read-Only Lock, UI/Button Polish"
+  "notes": "V6.0 Pro UI & Architecture: Full Dynamic Theme Engine, OLED Dark Mode, Glass Bottom Nav, Speed-Dial FAB, Offline Queue, Self-Audit"
 }
