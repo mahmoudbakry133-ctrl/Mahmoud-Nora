@@ -23,5 +23,29 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "تسجيل مصروف سريع",
+      "short_name": "+ مصروف",
+      "url": "./index.html?action=add",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "المساعد الذكي",
+      "short_name": "المساعد",
+      "url": "./index.html?action=aibot",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

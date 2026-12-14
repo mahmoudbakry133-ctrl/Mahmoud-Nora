@@ -142,6 +142,22 @@
       transition: transform 0.08s, background 0.12s;
     }
     .pin-key:active { transform: scale(0.94); background: rgba(255,255,255,0.28); }
+
+    /* V5.1 Warm Paper Theme */
+    html.warm-paper body { background-color: #F7F3EA !important; color: #2C241B !important; }
+    html.warm-paper .bg-white { background-color: #FFFDF9 !important; }
+    html.warm-paper .border-slate-200 { border-color: #EAE2D3 !important; }
+    html.warm-paper .bg-slate-50 { background-color: #F4EFE4 !important; }
+    html.warm-paper .bg-slate-100 { background-color: #ECE5D6 !important; }
+    html.warm-paper .bottom-nav { background-color: #FFFDF9 !important; border-top-color: #EAE2D3 !important; }
+    html.warm-paper .text-slate-800, html.warm-paper .text-slate-900 { color: #2C241B !important; }
+    html.warm-paper .text-slate-500, html.warm-paper .text-slate-400 { color: #7C7062 !important; }
+
+    @media print {
+      header.app-header, nav.bottom-nav, #appDrawerOverlay, #modalContainer, #toastContainer, button { display: none !important; }
+      body, .app-shell { max-width: 100% !important; background: #fff !important; color: #000 !important; box-shadow: none !important; }
+      section { break-inside: avoid; border: 1px solid #cbd5e1 !important; box-shadow: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -234,6 +250,13 @@
             <span id="activeUserName" class="text-xs font-bold">محمود</span>
             <i data-lucide="arrow-left-right" class="w-3.5 h-3.5 opacity-80"></i>
           </button>
+          <button id="btnPrivacyMode" type="button" title="إخفاء/إظهار الأرقام" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20 text-sm">
+            👁️
+          </button>
+          <button id="btnPartnerAlerts" type="button" title="تفاعلات الشريك" class="relative w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20">
+            <i data-lucide="heart" class="w-4 h-4"></i>
+            <span id="partnerAlertsBadge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">0</span>
+          </button>
           <button id="btnLockApp" type="button" title="قفل وتسجيل خروج" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition flex items-center justify-center border border-white/20">
             <i data-lucide="lock" class="w-4 h-4"></i>
           </button>
@@ -310,7 +333,7 @@
   <div id="toastContainer"></div>
 
   <script>
-    const APP_VERSION = '4.2.0';
+    const APP_VERSION = '5.3.0';
     const APP_SHARE_URL = 'https://mahmoudbakry133-ctrl.github.io/Mahmoud-Nora/';
     const DIRECT_SALARY_ID = '__direct_salary__';
     function toPiasters(v) { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) : 0; }
@@ -886,6 +909,7 @@
     let activeTab = 'dashboard'; // dashboard | budget | expenses | basket | settings
     let expenseFilter = { user: 'all', catId: 'all', budgetId: 'all', search: '' };
     let budgetTypeFilter = 'all';
+    let budgetStatusFilter = 'all'; // all | under | near | over
     let basketPickerState = { catId: 'produce', subName: 'خضار يومي وأساسي', selected: [], isCustom: false };
     let analyticsState = {
       monthKey: '',
@@ -996,7 +1020,13 @@
     };
 
     function applyTheme() {
-      document.documentElement.classList.toggle('dark', !!state.darkMode);
+      const mode = state.appearanceMode || (state.darkMode ? 'dark' : 'light');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = mode === 'dark' || (mode === 'auto' && prefersDark);
+      const isWarm = mode === 'warm' && !isDark;
+      state.darkMode = isDark;
+      document.documentElement.classList.toggle('dark', isDark);
+      document.documentElement.classList.toggle('warm-paper', isWarm);
       const pal = THEME_PALETTES[state.themeColor] || THEME_PALETTES.teal;
       const root = document.documentElement.style;
       [50, 100, 200, 500, 600, 700, 800, 900].forEach(k => root.setProperty('--b-' + k, pal[k]));
@@ -1077,7 +1107,8 @@
       if (state.activityLog.length > 120) state.activityLog.length = 120;
     }
 
-    function fmt(num) {
+    function fmt(num, bypassPrivacy = false) {
+      if (!bypassPrivacy && typeof state !== 'undefined' && state && state.privacyMode) return '••••';
       const n = Number(num) || 0;
       return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
     }
@@ -1156,16 +1187,26 @@
       });
     }
 
-    function showToast(msg, type = 'success') {
+    function showToast(msg, type = 'success', onUndo = null) {
       const c = document.getElementById('toastContainer');
       const bg = type === 'error' ? 'bg-rose-600' : type === 'warn' ? 'bg-amber-600' : 'bg-slate-900';
       const el = document.createElement('div');
-      el.className = `toast ${bg} text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 text-center`;
-      el.textContent = msg;
+      el.className = `toast ${bg} text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2.5 text-center`;
+      const span = document.createElement('span');
+      span.textContent = msg;
+      el.appendChild(span);
+      if (typeof onUndo === 'function') {
+        const uBtn = document.createElement('button');
+        uBtn.type = 'button';
+        uBtn.className = 'px-2 py-0.5 rounded-full bg-white text-slate-900 text-[11px] font-black shrink-0';
+        uBtn.textContent = '↩️ تراجع';
+        uBtn.onclick = () => { clearTimeout(window._toastTimer); c.innerHTML = ''; onUndo(); };
+        el.appendChild(uBtn);
+      }
       c.innerHTML = '';
       c.appendChild(el);
       clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => { c.innerHTML = ''; }, 2800);
+      window._toastTimer = setTimeout(() => { c.innerHTML = ''; }, onUndo ? 5000 : 2800);
     }
 
     // =========================================================================
@@ -1634,6 +1675,44 @@
       } else {
         updateSyncIndicator('local', 'محفوظ على الجهاز');
       }
+      const badgeEl = document.getElementById('partnerAlertsBadge');
+      const alertBtn = document.getElementById('btnPartnerAlerts');
+      if (badgeEl && alertBtn) {
+        const reacted = (getCurrentMonth().expenses || []).filter(e => e.reaction);
+        if (reacted.length > 0) {
+          badgeEl.textContent = reacted.length > 9 ? '9+' : String(reacted.length);
+          badgeEl.classList.remove('hidden');
+        } else {
+          badgeEl.classList.add('hidden');
+        }
+        alertBtn.onclick = () => {
+          const items = (getCurrentMonth().expenses || []).filter(e => e.reaction).slice(0, 15);
+          showModal(`
+            <div class="p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold">❤️ تفاعلات الشريك على المصروفات</h3>
+                <button type="button" onclick="closeModal()" class="text-xs font-bold text-slate-400">إغلاق</button>
+              </div>
+              ${items.length === 0 ? '<div class="text-center py-6 text-xs text-slate-400">لا توجد تفاعلات بعد — اضغط على ⋮ بجانب أي مصروف للتفاعل</div>' : `
+                <div class="space-y-2 max-h-[60vh] overflow-y-auto">
+                  ${items.map(ex => `
+                    <button type="button" data-jump-exp="${escapeHtml(ex.id)}" class="w-full text-right p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-2">
+                      <div>
+                        <div class="text-xs font-extrabold">${escapeHtml(ex.itemName || 'مصروف')}</div>
+                        <div class="text-[10.5px] text-slate-400">${escapeHtml(ex.date)} • ${fmt(ex.amount)} ج</div>
+                      </div>
+                      <span class="text-xl">${escapeHtml(ex.reaction)}</span>
+                    </button>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          `);
+          document.querySelectorAll('[data-jump-exp]').forEach(b => b.addEventListener('click', () => {
+            closeModal(); activeTab = 'expenses'; renderAll();
+          }));
+        };
+      }
     }
 
     function updateNavActive() {
@@ -1671,6 +1750,12 @@
       else if (activeTab === 'recurring') renderRecurringTab(main);
       else if (activeTab === 'health') renderHealthTab(main);
       else if (activeTab === 'wallets') renderWalletsTab(main);
+      else if (activeTab === 'settlement') renderSettlementTab(main);
+      else if (activeTab === 'gam3eya') renderGam3eyaTab(main);
+      else if (activeTab === 'networth') renderNetWorthTab(main);
+      else if (activeTab === 'leaks') renderLeaksTab(main);
+      else if (activeTab === 'calendar') renderCalendarTab(main);
+      else if (activeTab === 'warranties') renderWarrantiesTab(main);
       else if (activeTab === 'aibot') renderAiBotTab(main);
       else if (activeTab === 'settings') renderSettingsTab(main);
       if (window.lucide) lucide.createIcons();
@@ -1683,6 +1768,26 @@
       const month = getCurrentMonth();
       const sum = calcMonthSummary(month);
       const debtSum = calcDebtTotals();
+      const todayCairo = getCairoTodayStr();
+      const dayNow = parseInt(todayCairo.slice(8, 10), 10) || 1;
+      const daysInCurMonth = new Date(parseInt(todayCairo.slice(0, 4), 10), parseInt(todayCairo.slice(5, 7), 10), 0).getDate();
+      const remDays = Math.max(1, daysInCurMonth - dayNow + 1);
+      const safeDaily = Math.max(0, Math.round(sum.remaining / remDays));
+      const smartAlerts = [];
+      if (dayNow <= 15) {
+        (month.budgets || []).forEach(b => {
+          const sp = sum.byBudget[b.id] || 0;
+          if (b.planned > 0 && !b.isFixed && (sp / b.planned) >= 0.8) {
+            smartAlerts.push(`بند "${b.name}" وصل ${Math.round((sp / b.planned) * 100)}% قبل منتصف الشهر`);
+          }
+        });
+      }
+      const minW = Number(state.minWalletAlert) || 500;
+      ensureWalletsInitialized().forEach(w => {
+        if (w.isDefault && Number(w.balance) < minW) {
+          smartAlerts.push(`رصيد "${w.name}" انخفض عن ${fmt(minW)} ج`);
+        }
+      });
       const spendPct = sum.totalIncome > 0 ? Math.min(100, Math.round((sum.totalSpent / sum.totalIncome) * 100)) : 0;
       const mPct = sum.totalSpent > 0 ? Math.round((sum.byUser.mahmoud.total / sum.totalSpent) * 100) : 50;
       const nPct = sum.totalSpent > 0 ? (100 - mPct) : 50;
@@ -1837,6 +1942,23 @@
           <span class="shrink-0 px-3 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">شات</span>
         </section>
 
+        ${(() => {
+          const todayMs = new Date(getCairoTodayStr() + 'T12:00:00Z').getTime();
+          const soonDebts = ((state.debt && state.debt.items) || []).filter(d => {
+            const rem = Math.max(0, (Number(d.total) || 0) - (Number(d.paid) || 0));
+            if (rem <= 0 || !d.dueDate) return false;
+            const diffDays = Math.ceil((new Date(d.dueDate + 'T12:00:00Z').getTime() - todayMs) / 86400000);
+            return diffDays <= 3;
+          });
+          if (!soonDebts.length) return '';
+          return `
+            <section class="bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-2xl p-3 space-y-1">
+              <div class="text-xs font-extrabold text-rose-700 dark:text-rose-300">⏰ تذكير استحقاق ديون/أقساط (خلال 3 أيام)</div>
+              ${soonDebts.slice(0, 3).map(d => `<div class="text-[11px] text-rose-700 dark:text-rose-200 flex justify-between"><span>• ${escapeHtml(d.name || d.title || '')} (${escapeHtml(d.dueDate)})</span><strong>${fmt(Math.max(0, d.total - (d.paid || 0)))} ج</strong></div>`).join('')}
+            </section>
+          `;
+        })()}
+
         <!-- Mahmoud vs Nora Split Card -->
         <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm">
           <div class="flex items-center justify-between mb-2.5">
@@ -1932,13 +2054,16 @@
           `}
         </section>
 
-        <!-- Recent Shared Activity Log with "إظهار الكل" button at top -->
-        <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm">
-          <div class="flex items-center justify-between mb-2.5">
-            <h2 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">سجل آخر التعديلات بينكما</h2>
-            <button type="button" id="btnShowAllActivity" class="text-xs font-bold text-brand-700 dark:text-teal-400 bg-brand-50 dark:bg-brand-900/40 px-2.5 py-1 rounded-lg">إظهار الكل</button>
-          </div>
-          <div class="space-y-2">
+        <!-- Recent Shared Activity Log (Smart Fold) -->
+        <details class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm group">
+          <summary class="flex items-center justify-between cursor-pointer list-none">
+            <h2 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">سجل آخر التعديلات بينكما (${(state.activityLog || []).length})</h2>
+            <div class="flex items-center gap-2">
+              <button type="button" id="btnShowAllActivity" class="text-xs font-bold text-brand-700 dark:text-teal-400 bg-brand-50 dark:bg-brand-900/40 px-2.5 py-1 rounded-lg">إظهار الكل</button>
+              <span class="text-xs text-slate-400">▾</span>
+            </div>
+          </summary>
+          <div class="space-y-2 mt-2.5">
             ${(state.activityLog || []).slice(0, 5).map(a => {
               const usr = state.users[a.userId] || state.users.mahmoud;
               return `
@@ -1950,7 +2075,7 @@
               `;
             }).join('')}
           </div>
-        </section>
+        </details>
       `;
 
       document.getElementById('btnHeroSummary').addEventListener('click', () => { activeTab = 'summary'; renderAll(); });
@@ -2009,7 +2134,17 @@
     function renderBudgetTab(container) {
       const month = getCurrentMonth();
       const sum = calcMonthSummary(month);
-      const filteredBudgets = (month.budgets || []).filter(b => budgetTypeFilter === 'all' || b.type === budgetTypeFilter);
+      const filteredBudgets = (month.budgets || []).filter(b => {
+        if (budgetTypeFilter !== 'all' && b.type !== budgetTypeFilter) return false;
+        const sp = sum.byBudget[b.id] || 0;
+        const pl = Number(b.planned) || 0;
+        const p = pl > 0 ? (sp / pl) * 100 : 0;
+        if (budgetStatusFilter === 'under') return p < 80;
+        if (budgetStatusFilter === 'near') return p >= 80 && p <= 100;
+        if (budgetStatusFilter === 'over') return sp > pl && pl > 0;
+        return true;
+      });
+      const budUsedPct = sum.totalPlanned > 0 ? Math.min(100, Math.round((sum.totalSpent / sum.totalPlanned) * 100)) : 0;
 
       container.innerHTML = `
         <!-- Quick Shortcut Bar to Analytics & Smart Salary Calculator -->
@@ -2035,6 +2170,10 @@
               <div class="text-slate-500 dark:text-slate-400">الدخل: <strong class="text-slate-800 dark:text-white">${fmt(sum.totalIncome)} ج</strong></div>
               <div class="text-slate-500 dark:text-slate-400">المقسّم: <strong class="text-brand-700 dark:text-teal-400">${fmt(sum.totalPlanned)} ج</strong></div>
             </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mt-2.5 pt-2.5 border-t border-slate-100 dark:border-slate-700">
+            <button type="button" id="btnZeroBasedBud" class="py-1.5 px-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold">⚖️ تصفير المتبقي (${fmt(Math.max(0, sum.unallocated))} ج)</button>
+            <button type="button" id="btnRolloverBud" class="py-1.5 px-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-[11px] font-extrabold">⏭️ ترحيل الفائض للشهر القادم</button>
           </div>
           ${sum.unallocated < 0 ? `
             <div class="mt-2 bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-[11px] font-bold px-2.5 py-1.5 rounded-lg border border-rose-100 dark:border-rose-900">
@@ -2087,10 +2226,31 @@
             </button>
           </div>
 
-          <div class="grid grid-cols-3 gap-1.5 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl mb-3">
+          <div class="flex items-center justify-between gap-3 bg-slate-50 dark:bg-slate-900/60 rounded-xl p-2.5 mb-2.5 border border-slate-100 dark:border-slate-700">
+            <div class="flex items-center gap-2.5">
+              <svg viewBox="0 0 80 44" class="w-16 h-9 shrink-0">
+                <path d="M 8 40 A 32 32 0 0 1 72 40" fill="none" stroke="#e2e8f0" stroke-width="8" stroke-linecap="round" />
+                <path d="M 8 40 A 32 32 0 0 1 72 40" fill="none" stroke="${budUsedPct > 95 ? '#ef4444' : budUsedPct >= 75 ? '#f59e0b' : '#0d9488'}" stroke-width="8" stroke-linecap="round" stroke-dasharray="100.5" stroke-dashoffset="${100.5 - (budUsedPct * 1.005)}" />
+              </svg>
+              <div>
+                <div class="text-xs font-black text-slate-800 dark:text-slate-100">استهلاك الميزانية: ${budUsedPct}%</div>
+                <div class="text-[10.5px] text-slate-500">المصروف ${fmt(sum.totalSpent)} من ${fmt(sum.totalPlanned)} ج</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl mb-2">
             <button type="button" data-bfilter="all" class="bfilter-btn py-1.5 rounded-lg text-xs font-bold ${budgetTypeFilter === 'all' ? 'bg-white dark:bg-slate-700 text-brand-700 dark:text-teal-300 shadow-sm' : 'text-slate-500'}">الكل (${(month.budgets || []).length})</button>
             <button type="button" data-bfilter="fixed" class="bfilter-btn py-1.5 rounded-lg text-xs font-bold ${budgetTypeFilter === 'fixed' ? 'bg-white dark:bg-slate-700 text-brand-700 dark:text-teal-300 shadow-sm' : 'text-slate-500'}">ثابتة (${fmt(sum.fixedPlanned)})</button>
             <button type="button" data-bfilter="variable" class="bfilter-btn py-1.5 rounded-lg text-xs font-bold ${budgetTypeFilter === 'variable' ? 'bg-white dark:bg-slate-700 text-brand-700 dark:text-teal-300 shadow-sm' : 'text-slate-500'}">متغيرة (${fmt(sum.varPlanned)})</button>
+          </div>
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar mb-3">
+            ${[
+              { id: 'all', lbl: 'كل الحالات' },
+              { id: 'under', lbl: '🟢 أقل من الحد' },
+              { id: 'near', lbl: '🟡 قربت للحد' },
+              { id: 'over', lbl: '🔴 تجاوزت الحد' }
+            ].map(s => `<button type="button" data-bsfilter="${s.id}" class="bsfilter-btn shrink-0 px-2.5 py-1 rounded-full text-[10.5px] font-bold ${budgetStatusFilter === s.id ? 'bg-brand-700 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}">${s.lbl}</button>`).join('')}
           </div>
 
           <div class="space-y-2.5">
@@ -2154,10 +2314,34 @@
 
       document.getElementById('btnBudOpenAnalytics').addEventListener('click', () => { analyticsState.monthKey = state.activeMonthKey; analyticsState.selectedBudgetIds = null; reportsSubTab = 'analytics'; activeTab = 'reports'; renderAll(); });
       document.getElementById('btnBudOpenCalc').addEventListener('click', () => { reportsSubTab = 'calculator'; activeTab = 'reports'; renderAll(); });
+      const btnZB = document.getElementById('btnZeroBasedBud');
+      if (btnZB) btnZB.addEventListener('click', () => {
+        if (sum.unallocated <= 0) { showToast('لا يوجد مبلغ متبقٍ غير مقسّم حالياً', 'error'); return; }
+        month.budgets.push({ id: 'bud_' + Date.now(), catId: 'emergency_reserve', name: 'احتياطي وطوارئ (تصفير الميزانية)', planned: sum.unallocated, type: 'variable', isFixed: false, userId: state.activeUserId });
+        logActivity(`صفّر الميزانية بتخصيص ${fmt(sum.unallocated)} ج للطوارئ`);
+        saveState(); renderAll(); showToast('تم تصفير الميزانية وتخصيص المتبقي ⚖️');
+      });
+      const btnRO = document.getElementById('btnRolloverBud');
+      if (btnRO) btnRO.addEventListener('click', () => {
+        if (sum.remaining <= 0) { showToast('لا يوجد فائض متاح للترحيل في هذا الشهر', 'error'); return; }
+        const [yy, mm] = month.key.split('-').map(Number);
+        const nextM = mm === 12 ? 1 : mm + 1;
+        const nextY = mm === 12 ? yy + 1 : yy;
+        const nextKey = `${nextY}-${String(nextM).padStart(2, '0')}`;
+        if (!state.months[nextKey]) {
+          showToast(`أنشئ شهر ${nextKey} أولاً من زر الشهور ثم رحّل الفائض`, 'error');
+          return;
+        }
+        state.months[nextKey].incomes.push({ id: 'inc_ro_' + Date.now(), name: `فائض مُرحّل من ${month.label}`, amount: sum.remaining, userId: state.activeUserId, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+        logActivity(`رحّل فائض ${fmt(sum.remaining)} ج إلى ${state.months[nextKey].label}`);
+        saveState(); showToast(`تم ترحيل ${fmt(sum.remaining)} ج إلى ${state.months[nextKey].label} ⏭️`);
+      });
       document.getElementById('btnAddIncome').addEventListener('click', () => openIncomeModal());
       document.getElementById('btnAddBudget').addEventListener('click', () => openBudgetModal());
       container.querySelectorAll('.bfilter-btn').forEach(btn => {
         btn.addEventListener('click', () => { budgetTypeFilter = btn.dataset.bfilter; renderAll(); });
+      });
+      container.querySelectorAll('.bsfilter-btn').forEach(btn => { btn.addEventListener('click', () => { budgetStatusFilter = btn.dataset.bsfilter; renderAll(); });
       });
       container.querySelectorAll('[data-edit-inc]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -2313,6 +2497,19 @@
         </section>
 
         <!-- Search & Filter Box -->
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-2.5 border border-slate-200 dark:border-slate-700 shadow-sm">
+          <div class="text-[10.5px] font-extrabold text-slate-400 mb-1.5">⚡ تسجيل سريع بضغطة واحدة:</div>
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+            ${[
+              { label: '🥙 فطار 40 ج', amt: 40, name: 'فول وطعمية', catId: 'sandwiches_food' },
+              { label: '🛺 مواصلات 30 ج', amt: 30, name: 'مواصلات', catId: 'transport' },
+              { label: '🥛 لبن 45 ج', amt: 45, name: 'لبن بخيره / معلب', catId: 'dairy_cheese' },
+              { label: '☕ قهوة 35 ج', amt: 35, name: 'كافيه / قهوة', catId: 'snacks_drinks' },
+              { label: '🥔 خضار 100 ج', amt: 100, name: 'خضار وفاكهة', catId: 'fruits_veg' },
+              { label: '⛽ بنزين 300 ج', amt: 300, name: 'بنزين', catId: 'car_transport_pro' }
+            ].map((qt, idx) => `<button type="button" data-qtpl="${idx}" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-brand-50 dark:bg-brand-950/50 text-brand-700 dark:text-teal-300 text-[11px] font-extrabold border border-brand-200 dark:border-brand-800 active:scale-95 transition">${qt.label}</button>`).join('')}
+          </div>
+        </div>
         <section class="bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
           <div class="relative">
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2"></i>
@@ -2364,7 +2561,7 @@
                   const bud = isDirect ? null : (month.budgets || []).find(b => b.id === e.budgetId);
                   const isOwner = canEditRecord(e.userId);
                   return `
-                    <div class="p-3 flex items-start justify-between gap-2.5">
+                    <div class="exp-swipe-row p-3 flex items-start justify-between gap-2.5 transition-transform" data-swipe-id="${escapeHtml(e.id)}">
                       <div class="flex items-start gap-2.5 min-w-0">
                         <div class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-lg shrink-0">${cat.icon}</div>
                         <div class="min-w-0">
@@ -2378,16 +2575,14 @@
                           </div>
                         </div>
                       </div>
-                      <div class="flex flex-col items-end gap-1.5 shrink-0">
-                        <div class="text-sm font-extrabold text-slate-900 dark:text-white">${fmt(e.amount)} <span class="text-[10px] text-slate-400">ج</span></div>
-                        <div class="flex items-center gap-1">
-                          <button type="button" data-edit-exp="${escapeHtml(e.id)}" class="p-1.5 rounded-lg ${isOwner ? 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 hover:text-brand-700' : 'bg-slate-50 dark:bg-slate-900 text-slate-300 dark:text-slate-600'}" title="${isOwner ? 'تعديل' : 'خاص بالطرف الآخر'}">
-                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                          </button>
-                          <button type="button" data-del-exp="${escapeHtml(e.id)}" class="p-1.5 rounded-lg ${isOwner ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 hover:bg-rose-100' : 'bg-slate-50 dark:bg-slate-900 text-slate-300 dark:text-slate-600'}" title="${isOwner ? 'حذف' : 'خاص بالطرف الآخر'}">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                          </button>
+                      <div class="flex items-center gap-2 shrink-0">
+                        <div class="text-left">
+                          <div class="text-sm font-extrabold text-slate-900 dark:text-white">${fmt(e.amount)} <span class="text-[10px] text-slate-400">ج</span></div>
+                          ${e.reaction ? `<div class="text-xs text-left">${escapeHtml(e.reaction)}</div>` : ''}
                         </div>
+                        <button type="button" data-exp-menu="${escapeHtml(e.id)}" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 flex items-center justify-center hover:bg-slate-200" title="خيارات وتفاعل">
+                          <i data-lucide="more-vertical" class="w-4 h-4"></i>
+                        </button>
                       </div>
                     </div>
                   `;
@@ -2405,6 +2600,152 @@
         renderAll();
         const newEl = document.getElementById('expSearchInput');
         if (newEl) { newEl.focus(); newEl.setSelectionRange(newEl.value.length, newEl.value.length); }
+      });
+      const quickTemplatesList = [
+        { amt: 40, name: 'فول وطعمية', catId: 'sandwiches_food' },
+        { amt: 30, name: 'مواصلات', catId: 'transport' },
+        { amt: 45, name: 'لبن بخيره / معلب', catId: 'dairy_cheese' },
+        { amt: 35, name: 'كافيه / قهوة', catId: 'snacks_drinks' },
+        { amt: 100, name: 'خضار وفاكهة', catId: 'fruits_veg' },
+        { amt: 300, name: 'بنزين', catId: 'car_transport_pro' }
+      ];
+      container.querySelectorAll('[data-qtpl]').forEach(btn => btn.addEventListener('click', () => {
+        const qt = quickTemplatesList[Number(btn.dataset.qtpl)];
+        if (!qt) return;
+        const nowIso = new Date().toISOString();
+        const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+        const defW = ensureWalletsInitialized().find(x => x.isDefault) || ensureWalletsInitialized()[0];
+        const bud = (month.budgets || []).find(b => b.catId === qt.catId);
+        month.expenses.unshift({
+          id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          date: getLocalTodayStr(), time: nowTime, amount: qt.amt, catId: qt.catId, subName: 'تسجيل سريع',
+          itemName: qt.name, items: [qt.name], budgetId: bud ? bud.id : DIRECT_SALARY_ID, walletId: defW ? defW.id : '',
+          note: 'اختصار سريع', userId: state.activeUserId, createdAt: nowIso, updatedAt: nowIso
+        });
+        if (defW) defW.balance = (Number(defW.balance) || 0) - qt.amt;
+        logActivity(`سجّل "${qt.name}" (${fmt(qt.amt)} ج) بضغطة واحدة`);
+        saveState(); renderAll(); showToast(`⚡ تم تسجيل ${qt.name} (${fmt(qt.amt)} ج)`);
+      }));
+      
+      container.querySelectorAll('.exp-swipe-row').forEach(row => {
+        let sx = 0;
+        row.addEventListener('touchstart', ev => { sx = ev.changedTouches[0].clientX; }, { passive: true });
+        row.addEventListener('touchend', ev => {
+          const dx = ev.changedTouches[0].clientX - sx;
+          const eid = row.dataset.swipeId;
+          const ex = (month.expenses || []).find(x => x.id === eid);
+          if (!ex) return;
+          if (dx > 70) {
+            const nowIso = new Date().toISOString();
+            const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+            month.expenses.unshift({ ...ex, id: 'exp_' + Date.now() + '_sw', date: getLocalTodayStr(), time: nowTime, reaction: '', createdAt: nowIso, updatedAt: nowIso });
+            saveState(); renderAll(); showToast(`🔁 تم تكرار "${ex.itemName}"`);
+          } else if (dx < -70 && canEditRecord(ex.userId)) {
+            const bk = { ...ex };
+            month.expenses = month.expenses.filter(x => x.id !== eid);
+            saveState(); renderAll();
+            showToast(`🗑️ تم حذف "${bk.itemName}"`, 'warn', () => {
+              month.expenses.unshift(bk); saveState(); renderAll(); showToast('↩️ تم الاسترجاع');
+            });
+          }
+        }, { passive: true });
+      });
+      container.querySelectorAll('[data-exp-menu]').forEach(btn => btn.addEventListener('click', () => {
+        const ex = (month.expenses || []).find(x => x.id === btn.dataset.expMenu);
+        if (!ex) return;
+        const isOwner = canEditRecord(ex.userId);
+        const emojis = ['👍', '❤️', '😂', '😮', '😢', '🔥', '💸', ''];
+        showModal(`
+          <div class="p-4 space-y-3">
+            <div class="flex justify-center gap-1.5 bg-slate-100 dark:bg-slate-800 p-2 rounded-2xl">
+              ${emojis.map(em => `<button type="button" data-pick-em="${em}" class="w-9 h-9 rounded-xl bg-white dark:bg-slate-700 text-lg flex items-center justify-center hover:scale-110 transition shadow-sm">${em || '❌'}</button>`).join('')}
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between">
+              <div>
+                <div class="text-sm font-extrabold">${escapeHtml(ex.itemName || 'مصروف')}</div>
+                <div class="text-[11px] text-slate-400">${escapeHtml(ex.date)}${ex.warrantyMonths ? ` • 🛡️ ضمان ${ex.warrantyMonths} شهر` : ''}</div>
+              </div>
+              <div class="text-base font-black text-brand-700 dark:text-teal-300">${fmt(ex.amount)} ج</div>
+            </div>
+            <div class="space-y-1.5">
+              <button type="button" id="actRepeatExp" class="w-full py-2.5 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-extrabold flex items-center gap-2">🔁 تكرار نفس المصروف اليوم</button>
+              <button type="button" id="actEditExp" class="w-full py-2.5 px-3 rounded-xl ${isOwner ? 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300' : 'bg-slate-100 text-slate-400'} text-xs font-extrabold flex items-center gap-2">✏️ تعديل المصروف</button>
+              <button type="button" id="actDelExp" class="w-full py-2.5 px-3 rounded-xl ${isOwner ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-600' : 'bg-slate-100 text-slate-400'} text-xs font-extrabold flex items-center gap-2">🗑️ حذف المصروف</button>
+            </div>
+          </div>
+        `);
+        document.querySelectorAll('[data-pick-em]').forEach(eb => eb.addEventListener('click', () => {
+          ex.reaction = eb.dataset.pickEm; ex.updatedAt = new Date().toISOString();
+          saveState(); closeModal(); renderAll();
+        }));
+        document.getElementById('actRepeatExp').addEventListener('click', () => {
+          const nowIso = new Date().toISOString();
+          const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+          month.expenses.unshift({ ...ex, id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), date: getLocalTodayStr(), time: nowTime, reaction: '', createdAt: nowIso, updatedAt: nowIso });
+          logActivity(`كرّر مصروف "${ex.itemName}" (${fmt(ex.amount)} ج)`);
+          saveState(); closeModal(); renderAll(); showToast('🔁 تم تكرار المصروف اليوم');
+        });
+        document.getElementById('actEditExp').addEventListener('click', () => {
+          if (!isOwner) { showToast('التعديل متاح لصاحب المصروف فقط', 'error'); return; }
+          closeModal(); openExpenseModal(ex);
+        });
+        document.getElementById('actDelExp').addEventListener('click', () => {
+          if (!isOwner) { showToast('الحذف متاح لصاحب المصروف فقط', 'error'); return; }
+          closeModal();
+          openConfirmModal(`حذف مصروف "${ex.itemName}" (${fmt(ex.amount)} ج)؟`, () => {
+            const backupEx = { ...ex };
+            month.expenses = month.expenses.filter(x => x.id !== ex.id);
+            saveState(); renderAll();
+            showToast('تم حذف المصروف', 'warn', () => {
+              month.expenses.unshift(backupEx);
+              saveState(); renderAll(); showToast('تم استرجاع المصروف');
+            });
+          });
+        });
+      }));
+      container.querySelectorAll('[data-react-exp]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ex = (month.expenses || []).find(x => x.id === btn.dataset.reactExp);
+          if (!ex) return;
+          const emojis = ['❤️', '👍', '🔥', '😮', '💸', ''];
+          showModal(`
+            <div class="p-4 text-center space-y-3">
+              <h3 class="text-sm font-extrabold">رد فعل سريع على "${escapeHtml(ex.itemName || 'المصروف')}"</h3>
+              <div class="flex justify-center gap-2">
+                ${emojis.map(em => `<button type="button" data-pick-em="${em}" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 text-lg flex items-center justify-center hover:scale-110 transition">${em || '❌'}</button>`).join('')}
+              </div>
+            </div>
+          `);
+          document.querySelectorAll('[data-pick-em]').forEach(eb => eb.addEventListener('click', () => {
+            ex.reaction = eb.dataset.pickEm;
+            ex.updatedAt = new Date().toISOString();
+            saveState(); closeModal(); renderAll();
+          }));
+        });
+      });
+      container.querySelectorAll('[data-repeat-exp]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const ex = (month.expenses || []).find(x => x.id === btn.dataset.repeatExp);
+          if (!ex) return;
+          const nowIso = new Date().toISOString();
+          const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+          month.expenses.unshift({
+            ...ex,
+            id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            date: getLocalTodayStr(),
+            time: nowTime,
+            userId: state.activeUserId,
+            reaction: '',
+            createdAt: nowIso,
+            updatedAt: nowIso
+          });
+          if (ex.walletId) {
+            const w = ensureWalletsInitialized().find(x => x.id === ex.walletId);
+            if (w) w.balance = (Number(w.balance) || 0) - (Number(ex.amount) || 0);
+          }
+          logActivity(`كرّر مصروف "${ex.itemName}" بقيمة ${fmt(ex.amount)} ج`);
+          saveState(); renderAll(); showToast(`تم تكرار "${ex.itemName}" بتاريخ اليوم`);
+        });
       });
       container.querySelectorAll('.ufilter-btn').forEach(btn => {
         btn.addEventListener('click', () => { expenseFilter.user = btn.dataset.ufilter; renderAll(); });
@@ -2589,6 +2930,30 @@
         basketPickerState.isCustom = (basketPickerState.catId === 'other');
         renderAll();
       });
+      
+      const basketPresets = {
+        monthly_pantry: [
+          { name: 'أرز أبيض', catId: 'pantry', subName: 'خزين البيت' },
+          { name: 'زيت طبخ', catId: 'pantry', subName: 'خزين البيت' },
+          { name: 'سكر', catId: 'pantry', subName: 'خزين البيت' },
+          { name: 'مكرونة', catId: 'pantry', subName: 'خزين البيت' }
+        ],
+        weekly_breakfast: [
+          { name: 'جبنة بيضاء', catId: 'dairy_cheese', subName: 'أجبان وألبان' },
+          { name: 'بيض', catId: 'dairy_cheese', subName: 'أجبان وألبان' },
+          { name: 'لبن', catId: 'dairy_cheese', subName: 'أجبان وألبان' },
+          { name: 'عيش بلدي / فينو', catId: 'pantry', subName: 'مخبوزات' }
+        ],
+        pharmacy_kit: [
+          { name: 'مسكن / خافض حرارة', catId: 'health_pharmacy', subName: 'أدوية' },
+          { name: 'فيتامينات', catId: 'health_pharmacy', subName: 'أدوية' }
+        ]
+      };
+      container.querySelectorAll('[data-btpl]').forEach(b => b.addEventListener('click', () => {
+        const items = basketPresets[b.dataset.btpl] || [];
+        items.forEach(it => addItemToBasket(it.name, it.catId, it.subName, 'من القالب الجاهز', false, true));
+        saveState(); renderAll(); showToast(`📋 تمت إضافة ${items.length} أصناف إلى السلة`);
+      }));
       document.getElementById('basketSubSelect').addEventListener('change', (ev) => {
         basketPickerState.subName = ev.target.value;
         renderAll();
@@ -2778,7 +3143,36 @@
       const wantsPct = incP > 0 ? Math.round((varActualP / incP) * 100) : 0;
       const savePct = incP > 0 ? Math.max(0, 100 - needsPct - wantsPct) : 0;
 
+      const prevKey = allMonthKeys[allMonthKeys.indexOf(month.key) + 1];
+      const prevM = prevKey ? state.months[prevKey] : null;
+      const prevSum = prevM ? calcMonthSummary(prevM) : null;
+      const curSpPct = sum.totalIncome > 0 ? Math.min(100, Math.round((sum.totalSpent / sum.totalIncome) * 100)) : 0;
+      const prevSpPct = (prevSum && prevSum.totalIncome > 0) ? Math.min(100, Math.round((prevSum.totalSpent / prevSum.totalIncome) * 100)) : 0;
+
       container.innerHTML = `
+        ${prevM ? `
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2">
+          <h3 class="text-sm font-extrabold text-slate-800 dark:text-white">📊 الموجز: ${escapeHtml(month.label)} vs ${escapeHtml(prevM.label)}</h3>
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-700 space-y-1">
+              <div class="flex items-center justify-between"><span class="font-black text-brand-700 dark:text-teal-300">${escapeHtml(month.label)}</span>
+                <svg viewBox="0 0 36 36" class="w-8 h-8"><circle cx="18" cy="18" r="14" fill="none" stroke="#e2e8f0" stroke-width="4"/><circle cx="18" cy="18" r="14" fill="none" stroke="#0d9488" stroke-width="4" stroke-dasharray="${curSpPct * 0.88} 88" transform="rotate(-90 18 18)"/></svg>
+              </div>
+              <div class="flex justify-between text-[11px]"><span>الإيرادات:</span><strong class="text-emerald-600">${fmt(sum.totalIncome)}</strong></div>
+              <div class="flex justify-between text-[11px]"><span>المصاريف:</span><strong class="text-rose-600">${fmt(sum.totalSpent)}</strong></div>
+              <div class="flex justify-between text-[11px] border-t border-slate-200 dark:border-slate-700 pt-1"><span>الصافي:</span><strong class="${sum.remaining >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmt(sum.remaining)}</strong></div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-700 space-y-1">
+              <div class="flex items-center justify-between"><span class="font-black text-slate-600 dark:text-slate-300">${escapeHtml(prevM.label)}</span>
+                <svg viewBox="0 0 36 36" class="w-8 h-8"><circle cx="18" cy="18" r="14" fill="none" stroke="#e2e8f0" stroke-width="4"/><circle cx="18" cy="18" r="14" fill="none" stroke="#64748b" stroke-width="4" stroke-dasharray="${prevSpPct * 0.88} 88" transform="rotate(-90 18 18)"/></svg>
+              </div>
+              <div class="flex justify-between text-[11px]"><span>الإيرادات:</span><strong class="text-emerald-600">${fmt(prevSum.totalIncome)}</strong></div>
+              <div class="flex justify-between text-[11px]"><span>المصاريف:</span><strong class="text-rose-600">${fmt(prevSum.totalSpent)}</strong></div>
+              <div class="flex justify-between text-[11px] border-t border-slate-200 dark:border-slate-700 pt-1"><span>الصافي:</span><strong class="${prevSum.remaining >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmt(prevSum.remaining)}</strong></div>
+            </div>
+          </div>
+        </section>` : ''}
+
         <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-extrabold text-slate-800 dark:text-white">⚖️ قاعدة الميزانية العالمية 50 / 30 / 20</h3>
@@ -2824,7 +3218,8 @@
         Object.entries(sum.byCat).sort((a, b) => b[1] - a[1]).forEach(([cid, val]) => {
           const c = getCatById(cid); labels.push(c.icon + ' ' + c.name); values.push(val); colors.push(c.color);
         });
-        chartInstances.repD = new Chart(ctx, { type: 'doughnut', data: { labels, datasets: [{ data: values, backgroundColor: colors }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', rtl: true, labels: { color: textColor, font: { family: 'Cairo', size: 11 } } } } } });
+        const donutPctPlugin = { id: 'donutPct', afterDatasetDraw(chart) { const { ctx: c, data } = chart; const tot = data.datasets[0].data.reduce((a, b) => a + b, 0); if (!tot) return; chart.getDatasetMeta(0).data.forEach((arc, i) => { const pct = Math.round((data.datasets[0].data[i] / tot) * 100); if (pct >= 6) { const p = arc.tooltipPosition(); c.save(); c.fillStyle = '#fff'; c.font = 'bold 11px Cairo, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(pct + '%', p.x, p.y); c.restore(); } }); } };
+        chartInstances.repD = new Chart(ctx, { type: 'doughnut', data: { labels, datasets: [{ data: values, backgroundColor: colors }] }, plugins: [donutPctPlugin], options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', rtl: true, labels: { color: textColor, font: { family: 'Cairo', size: 11 } } } } } });
       }
       const ctx2 = document.getElementById('repBarChart');
       if (ctx2 && window.Chart) {
@@ -2853,6 +3248,24 @@
         <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm">
           <h3 class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-2">📆 مصاريف آخر 7 أيام</h3>
           <div class="h-40"><canvas id="rep7DaysChart"></canvas></div>
+        </section>
+                <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2">
+          <h3 class="text-xs font-extrabold text-slate-800 dark:text-slate-100">👫 مساهمة محمود ونورا حسب الفئة</h3>
+          <div class="space-y-2">
+            ${Object.keys(sum.byCat).slice(0, 5).map(cid => {
+              const c = getCatById(cid);
+              const mTot = (month.expenses || []).filter(e => e.catId === cid && e.userId !== 'nora').reduce((a, e) => a + (Number(e.amount) || 0), 0);
+              const nTot = (month.expenses || []).filter(e => e.catId === cid && e.userId === 'nora').reduce((a, e) => a + (Number(e.amount) || 0), 0);
+              const tot = mTot + nTot;
+              const mPctC = tot > 0 ? Math.round((mTot / tot) * 100) : 50;
+              return `
+                <div class="space-y-1 text-[11px]">
+                  <div class="flex justify-between font-bold"><span>${c.icon} ${escapeHtml(c.name)}</span><span class="text-slate-500">محمود ${mPctC}% • نورا ${100 - mPctC}%</span></div>
+                  <div class="h-2 rounded-full bg-pink-400 overflow-hidden flex"><div class="h-full bg-sky-500" style="width:${mPctC}%"></div></div>
+                </div>
+              `;
+            }).join('')}
+          </div>
         </section>
         <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm overflow-x-auto">
           <h3 class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-2">📊 جدول التدفق النقدي للشهور</h3>
@@ -2921,7 +3334,10 @@
         <div class="flex items-center justify-between gap-2">
           <button type="button" id="btnSummaryBack" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-extrabold text-slate-700 dark:text-slate-200">→ الرئيسية</button>
           <h2 class="text-sm font-black text-slate-800 dark:text-white truncate">📋 ملخص ${escapeHtml(month.label)}</h2>
-          <button type="button" id="btnSummaryCsv" class="px-3 py-1.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">📥 CSV</button>
+          <div class="flex items-center gap-1.5">
+            <button type="button" id="btnSummaryPdf" class="px-2.5 py-1.5 rounded-xl bg-slate-800 text-white text-xs font-extrabold">🖨️ PDF</button>
+            <button type="button" id="btnSummaryCsv" class="px-2.5 py-1.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">📥 CSV</button>
+          </div>
         </div>
 
         <!-- Executive KPI Grid -->
@@ -3017,6 +3433,15 @@
       `;
 
       document.getElementById('btnSummaryBack').addEventListener('click', () => { activeTab = 'dashboard'; renderAll(); });
+      const pdfBtn = document.getElementById('btnSummaryPdf');
+      if (pdfBtn) pdfBtn.addEventListener('click', () => {
+        const w = window.open('', '_blank');
+        if (!w) { showToast('اسمح بفتح النوافذ المنبثقة للطباعة', 'error'); return; }
+        w.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير ${escapeHtml(month.label)}</title><style>body{font-family:Arial,sans-serif;padding:24px;color:#0f172a}h1{color:#0f766e}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #cbd5e1;padding:8px;text-align:right;font-size:13px}th{background:#f1f5f9}.kpi{display:flex;gap:12px;margin:12px 0}.box{flex:1;padding:12px;border:1px solid #cbd5e1;border-radius:8px}</style></head><body><h1>تقرير ميزانية بيتنا — ${escapeHtml(month.label)}</h1><div class="kpi"><div class="box">الدخل: <b>${fmt(sum.totalIncome)} ج</b></div><div class="box">المصروفات: <b>${fmt(sum.totalSpent)} ج</b></div><div class="box">المتبقي: <b>${fmt(sum.remaining)} ج</b></div></div><p>محمود: <b>${fmt(sum.byUser.mahmoud.total)} ج</b> | نورا: <b>${fmt(sum.byUser.nora.total)} ج</b></p><table><thead><tr><th>البند</th><th>المخطط</th><th>الفعلي</th><th>المتبقي</th></tr></thead><tbody>${sum.budgetRows.map(r => `<tr><td>${escapeHtml(r.budget.name)}</td><td>${fmt(r.planned)} ج</td><td>${fmt(r.actual)} ج</td><td>${fmt(r.planned - r.actual)} ج</td></tr>`).join('')}</tbody></table></body></html>`);
+        w.document.close();
+        w.focus();
+        setTimeout(() => w.print(), 300);
+      });
       document.getElementById('btnSummaryCsv').addEventListener('click', exportCurrentMonthCsv);
       container.querySelectorAll('[data-sum-flt]').forEach(btn => {
         btn.addEventListener('click', () => { summaryFilterStatus = btn.dataset.sumFlt; renderSummaryTab(container); });
@@ -3929,6 +4354,27 @@
       const sum = data.sum;
       const debtSum = calcDebtTotals();
 
+      // 0. Natural Language Expense Logging ("سجل 85 جنيه فول" / "اضف 150 بنزين")
+      const logMatch = q.match(/^(?:سجل|اضف|ضيف|صرف|ادفع)\s+(?:مصروف\s+)?([0-9]+(?:\.[0-9]+)?)\s*(?:جنيه|ج|جم)?\s*(.+)$/);
+      if (logMatch) {
+        const amt = parseFloat(logMatch[1]) || 0;
+        const desc = logMatch[2].trim();
+        if (amt > 0 && desc) {
+          const cats = getAllCategories();
+          const matchedCat = cats.find(c => normAr(c.name).split(' ').some(w => w.length > 2 && desc.includes(w)) || c.subcategories.some(s => s.items.some(it => desc.includes(normAr(it))))) || getCatById('other');
+          const matchedBud = (month.budgets || []).find(b => b.catId === matchedCat.id || desc.includes(normAr(b.name)));
+          return {
+            text: `جاهز لتسجيل مصروف "${desc}" بمبلغ ${fmt(amt)} ج في قسم "${matchedCat.icon} ${matchedCat.name}":`,
+            cards: [
+              { label: 'المبلغ', value: fmt(amt) + ' ج', tone: 'brand' },
+              { label: 'القسم المقترح', value: matchedCat.name, tone: 'slate' },
+              { label: 'البند', value: matchedBud ? matchedBud.name : 'من الراتب مباشرة', tone: 'emerald' }
+            ],
+            pendingExpense: { amount: amt, itemName: desc, catId: matchedCat.id, subName: matchedCat.subcategories[0]?.name || 'عام', budgetId: matchedBud ? matchedBud.id : DIRECT_SALARY_ID }
+          };
+        }
+      }
+
       // 1. Direct math calculation or "لو صرفت / لو دفعت / لو اشتريت X"
       const whatIfMatch = q.match(/(?:لو صرفت|لو دفعت|لو اشتريت|لو خصمت|لو ضفت|لو وفرت|لو زاد)\s*([0-9]+(?:\.[0-9]+)?)/);
       if (whatIfMatch) {
@@ -4288,6 +4734,8 @@
                         `).join('')}
                       </div>
                     ` : ''}
+                    ${m.pendingExpense && !m.logged ? `<button type="button" data-bot-log-idx="${aiBotState.messages.indexOf(m)}" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">✅ تأكيد وتسجيل المصروف الآن</button>` : ''}
+                    ${m.logged ? `<div class="text-[11px] font-extrabold text-emerald-600">✅ تم تسجيل المصروف بنجاح!</div>` : ''}
                     ${m.time ? `<div class="text-[9px] text-slate-400">${escapeHtml(m.time)}</div>` : ''}
                   </div>
                 </div>
@@ -4301,7 +4749,8 @@
           </div>
 
           <!-- Input Bar -->
-          <form id="aiBotForm" class="p-2.5 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center gap-2 shrink-0">
+          <form id="aiBotForm" class="p-2.5 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex items-center gap-1.5 shrink-0">
+            <button type="button" id="btnBotVoice" title="إدخال صوتي بالعربي" class="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center shrink-0 text-sm">🎤</button>
             <input id="aiBotInput" type="text" autocomplete="off" placeholder="اسأل عن أي مصروف، قسم، ديون، أو عملية حسابية..." class="flex-1 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 px-3 py-2 text-xs outline-none focus:border-brand-600" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-extrabold shrink-0 active:scale-95 transition">إرسال</button>
           </form>
@@ -4324,6 +4773,22 @@
         if (inp) inp.focus();
       };
 
+      const voiceBtn = document.getElementById('btnBotVoice');
+      if (voiceBtn) voiceBtn.addEventListener('click', () => {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { showToast('المتصفح لا يدعم الإدخال الصوتي — اكتب طلبك مباشرة', 'error'); return; }
+        const rec = new SR();
+        rec.lang = 'ar-EG';
+        rec.interimResults = false;
+        showToast('تحدث الآن...');
+        rec.onresult = (ev) => {
+          const transcript = ev.results[0][0].transcript;
+          const inp = document.getElementById('aiBotInput');
+          if (inp) { inp.value = transcript; submitBotQuery(transcript); }
+        };
+        rec.onerror = () => showToast('تعذر التقاط الصوت', 'error');
+        rec.start();
+      });
       document.getElementById('aiBotForm').addEventListener('submit', (e) => {
         e.preventDefault();
         const inp = document.getElementById('aiBotInput');
@@ -4339,6 +4804,27 @@
       document.getElementById('btnBotClear').addEventListener('click', () => {
         aiBotState.messages = [aiBotState.messages[0]];
         renderAll();
+      });
+      container.querySelectorAll('[data-bot-log-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const msg = aiBotState.messages[Number(btn.dataset.botLogIdx)];
+          if (!msg || !msg.pendingExpense || msg.logged) return;
+          const p = msg.pendingExpense;
+          const m = getCurrentMonth();
+          const nowIso = new Date().toISOString();
+          const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+          const defW = ensureWalletsInitialized().find(x => x.isDefault) || ensureWalletsInitialized()[0];
+          m.expenses.unshift({
+            id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            date: getLocalTodayStr(), time: nowTime, amount: p.amount, catId: p.catId, subName: p.subName,
+            itemName: p.itemName, items: [p.itemName], budgetId: p.budgetId, note: 'مسجل عبر بوت بيتنا',
+            walletId: defW ? defW.id : '', userId: state.activeUserId, createdAt: nowIso, updatedAt: nowIso
+          });
+          if (defW) defW.balance = (Number(defW.balance) || 0) - p.amount;
+          msg.logged = true;
+          logActivity(`سجّل "${p.itemName}" (${fmt(p.amount)} ج) عبر البوت`);
+          saveState(); renderAll(); showToast('تم تسجيل المصروف من البوت!');
+        });
       });
       document.getElementById('btnBotBack').addEventListener('click', () => {
         activeTab = 'dashboard';
@@ -4735,6 +5221,70 @@
           saveState(); closeModal(); renderAll(); showToast('تم الحذف');
         });
       }));
+
+      if (!Array.isArray(state.challenges) || state.challenges.length === 0) {
+        state.challenges = [
+          { id: 'ch_nodeliv', title: 'أسبوع بدون طلبات دليفري', targetDays: 7, doneDays: 0 },
+          { id: 'ch_coins', title: 'تحدي توفير الفكة اليومية', targetDays: 30, doneDays: 0 }
+        ];
+      }
+      const chWrap = document.createElement('section');
+      chWrap.className = 'bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5';
+      chWrap.innerHTML = `
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">🏆 تحديات التوفير بينكما</h3>
+          <button type="button" id="btnAddChallenge" class="text-[11px] font-bold text-brand-700 bg-brand-50 dark:bg-brand-900/40 dark:text-teal-300 px-2.5 py-1 rounded-lg">+ تحدي جديد</button>
+        </div>
+        <div class="space-y-2">
+          ${state.challenges.map(ch => {
+            const pct = ch.targetDays > 0 ? Math.min(100, Math.round(((ch.doneDays || 0) / ch.targetDays) * 100)) : 0;
+            return `
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-700 space-y-1.5">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-extrabold">${escapeHtml(ch.title)}</span>
+                  <span class="text-[10.5px] font-bold text-emerald-600">${ch.doneDays || 0}/${ch.targetDays} يوم (${pct}%)</span>
+                </div>
+                <div class="h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-emerald-500" style="width:${pct}%"></div></div>
+                <div class="flex gap-1.5">
+                  <button type="button" data-ch-inc="${escapeHtml(ch.id)}" class="flex-1 py-1 rounded-lg bg-emerald-600 text-white text-[10.5px] font-extrabold">+1 يوم التزام ✅</button>
+                  <button type="button" data-ch-del="${escapeHtml(ch.id)}" class="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-[10.5px] font-bold">حذف</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+      container.appendChild(chWrap);
+      document.getElementById('btnAddChallenge').addEventListener('click', () => {
+        showModal(`
+          <div class="p-4 space-y-2.5">
+            <h3 class="text-sm font-extrabold">🏆 تحدي توفير جديد</h3>
+            <input id="chTitle" type="text" placeholder="مثال: 10 أيام بدون كافيهات" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            <input id="chDays" type="number" value="14" placeholder="عدد الأيام" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            <div class="flex gap-2">
+              <button type="button" id="chSave" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
+              <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('chSave').addEventListener('click', () => {
+          const t = document.getElementById('chTitle').value.trim();
+          const d = parseInt(document.getElementById('chDays').value, 10) || 7;
+          if (!t) return;
+          state.challenges.push({ id: 'ch_' + Date.now(), title: t, targetDays: d, doneDays: 0 });
+          saveState(); closeModal(); renderAll();
+        });
+      });
+      chWrap.querySelectorAll('[data-ch-inc]').forEach(b => b.addEventListener('click', () => {
+        const ch = state.challenges.find(x => x.id === b.dataset.chInc);
+        if (!ch) return;
+        ch.doneDays = Math.min(ch.targetDays, (ch.doneDays || 0) + 1);
+        saveState(); renderAll(); showToast('🏆 عاش! يوم جديد في التحدي');
+      }));
+      chWrap.querySelectorAll('[data-ch-del]').forEach(b => b.addEventListener('click', () => {
+        state.challenges = state.challenges.filter(x => x.id !== b.dataset.chDel);
+        saveState(); renderAll();
+      }));
     }
 
     function renderRecurringTab(container) {
@@ -4787,7 +5337,81 @@
             `;
           }).join('')}
         </div>
+
+        <!-- Inline Quick Add Fixed Bill -->
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2">
+          <div class="text-xs font-extrabold text-slate-700 dark:text-slate-200">⚡ إضافة فاتورة ثابتة سريعة</div>
+          <div class="flex gap-1.5">
+            <input id="recQuickName" type="text" placeholder="كهرباء، إنترنت، إيجار..." class="flex-1 px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            <input id="recQuickAmt" type="number" placeholder="المبلغ" class="w-20 px-2.5 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            <button type="button" id="btnRecQuickSave" class="px-3 py-2 rounded-xl bg-brand-700 text-white text-xs font-extrabold">+</button>
+          </div>
+        </section>
+
+        <!-- Utilities & Meters Tracker -->
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-slate-800 dark:text-slate-100">⚡ عدادات الكهرباء والغاز والباقات</h3>
+            <button type="button" id="btnAddMeter" class="text-[11px] font-bold text-brand-700 dark:text-teal-300 bg-brand-50 dark:bg-brand-900/40 px-2.5 py-1 rounded-lg">+ عداد</button>
+          </div>
+          ${(!state.meters || state.meters.length === 0) ? '<div class="text-[11px] text-slate-400 text-center py-2">أضف رصيد عداد الكهرباء/الغاز أو جيجابايت النت لحساب المتبقي يومياً</div>' : `
+            <div class="space-y-2">
+              ${state.meters.map(mt => {
+                const daysLeft = mt.dailyBurn > 0 ? Math.floor((Number(mt.balance) || 0) / mt.dailyBurn) : 0;
+                return `
+                  <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-700 flex items-center justify-between gap-2">
+                    <div>
+                      <div class="text-xs font-extrabold">${escapeHtml(mt.name)}</div>
+                      <div class="text-[10.5px] text-slate-500">الرصيد: ${fmt(mt.balance)} • استهلاك يومي: ${fmt(mt.dailyBurn)}</div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${daysLeft <= 4 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">يكفي ${daysLeft} يوم</span>
+                      <button type="button" data-del-meter="${escapeHtml(mt.id)}" class="text-rose-500 text-xs font-black">×</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </section>
       `;
+
+      document.getElementById('btnRecQuickSave').addEventListener('click', () => {
+        const n = document.getElementById('recQuickName').value.trim();
+        const a = parseFloat(document.getElementById('recQuickAmt').value) || 0;
+        if (!n || a <= 0) { showToast('أدخل اسم الفاتورة والمبلغ', 'error'); return; }
+        month.budgets.push({ id: 'bud_' + Date.now(), name: n, catId: 'bills_utilities', planned: a, type: 'fixed', isFixed: true });
+        saveState(); renderAll(); showToast('تمت إضافة الفاتورة الثابتة');
+      });
+      document.getElementById('btnAddMeter').addEventListener('click', () => {
+        showModal(`
+          <div class="p-4 space-y-2.5">
+            <h3 class="text-sm font-extrabold">⚡ إضافة عداد أو باقة</h3>
+            <input id="mtName" type="text" placeholder="مثال: عداد الكهرباء / باقة النت" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="mtBal" type="number" step="0.01" placeholder="الرصيد الحالي (ج/جيجا)" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+              <input id="mtBurn" type="number" step="0.01" placeholder="المعدل اليومي" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="mtSave" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
+              <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('mtSave').addEventListener('click', () => {
+          const name = document.getElementById('mtName').value.trim();
+          const balance = parseFloat(document.getElementById('mtBal').value) || 0;
+          const dailyBurn = parseFloat(document.getElementById('mtBurn').value) || 1;
+          if (!name) return;
+          if (!Array.isArray(state.meters)) state.meters = [];
+          state.meters.push({ id: 'mt_' + Date.now(), name, balance, dailyBurn });
+          saveState(); closeModal(); renderAll(); showToast('تمت إضافة العداد');
+        });
+      });
+      container.querySelectorAll('[data-del-meter]').forEach(b => b.addEventListener('click', () => {
+        state.meters = (state.meters || []).filter(m => m.id !== b.dataset.delMeter);
+        saveState(); renderAll();
+      }));
 
       document.getElementById('btnRecAdd').addEventListener('click', () => openBudgetModal(null, true));
       container.querySelectorAll('[data-rec-pay]').forEach(btn => btn.addEventListener('click', () => {
@@ -4917,21 +5541,30 @@
         </section>
 
         <div class="space-y-2.5">
-          ${wallets.map(w => `
+          ${wallets.map(w => {
+            const hiddenMap = state.hiddenWallets || {};
+            const isMasked = !!hiddenMap[w.id];
+            let lastUse = '';
+            Object.values(state.months || {}).forEach(m => (m.expenses || []).forEach(e => {
+              if (e.walletId === w.id && (!lastUse || e.date > lastUse)) lastUse = e.date;
+            }));
+            return `
             <div class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border ${w.isDefault ? 'border-brand-500 ring-2 ring-brand-500/15' : 'border-slate-200 dark:border-slate-700'} shadow-sm flex items-center justify-between gap-2">
               <div class="flex items-center gap-2.5 min-w-0">
                 <span class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-xl shrink-0">${escapeHtml(w.icon || '👛')}</span>
                 <div class="min-w-0">
                   <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(w.name)} ${w.isDefault ? '<span class="text-[9.5px] bg-brand-100 text-brand-700 px-1.5 py-0.5 rounded-full">الافتراضي</span>' : ''}</div>
-                  <div class="text-sm font-black ${Number(w.balance) >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-0.5">${fmt(w.balance)} ج</div>
+                  <div class="text-sm font-black ${Number(w.balance) >= 0 ? 'text-emerald-600' : 'text-rose-600'} mt-0.5">${isMasked ? '••••' : fmt(w.balance)} ج</div>
+                  <div class="text-[10px] text-slate-400">آخر استعمال: ${lastUse || 'غير مسجل'}</div>
                 </div>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <button type="button" data-w-edit="${escapeHtml(w.id)}" class="px-2.5 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-[11px] font-bold">تعديل</button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-w-eye="${escapeHtml(w.id)}" class="p-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-xs" title="إخفاء/إظهار الرصيد">${isMasked ? '🙈' : '👁️'}</button>
+                <button type="button" data-w-edit="${escapeHtml(w.id)}" class="px-2 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-[11px] font-bold">تعديل</button>
                 ${!w.isDefault ? `<button type="button" data-w-def="${escapeHtml(w.id)}" class="px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200 text-[10px] font-bold">افتراضي</button>` : ''}
               </div>
             </div>
-          `).join('')}
+          `; }).join('')}
         </div>
 
         <button type="button" id="btnTransferWallet" class="w-full py-2.5 rounded-xl bg-slate-800 dark:bg-slate-700 text-white text-xs font-extrabold">🔁 تحويل رصيد بين محفظتين</button>
@@ -4977,6 +5610,11 @@
         });
       }));
 
+      container.querySelectorAll('[data-w-eye]').forEach(btn => btn.addEventListener('click', () => {
+        if (!state.hiddenWallets) state.hiddenWallets = {};
+        state.hiddenWallets[btn.dataset.wEye] = !state.hiddenWallets[btn.dataset.wEye];
+        saveState(); renderAll();
+      }));
       container.querySelectorAll('[data-w-def]').forEach(btn => btn.addEventListener('click', () => {
         wallets.forEach(x => x.isDefault = (x.id === btn.dataset.wDef));
         saveState(); renderAll(); showToast('تم التعيين كمحفظة افتراضية');
@@ -5009,6 +5647,417 @@
       });
     }
 
+
+    // =========================================================================
+    // 10D. V5.0 ENTERPRISE PAGES: SETTLEMENT, GAM3EYA, NETWORTH, LEAKS, CALENDAR
+    // =========================================================================
+    function renderSettlementTab(container) {
+      const month = getCurrentMonth();
+      const sum = calcMonthSummary(month);
+      const mSpent = sum.byUser.mahmoud.total;
+      const nSpent = sum.byUser.nora.total;
+      const total = mSpent + nSpent;
+      const half = total / 2;
+      const diff = Math.abs(mSpent - half);
+      const creditor = mSpent > nSpent ? 'محمود' : nSpent > mSpent ? 'نورا' : null;
+      const debtor = mSpent > nSpent ? 'نورا' : 'محمود';
+
+      container.innerHTML = `
+        <section class="bg-gradient-to-br from-indigo-700 via-brand-800 to-slate-900 rounded-2xl p-4 text-white shadow-md space-y-3">
+          <h2 class="text-base font-black">🤝 تسوية المناصفة (مين ليه عند مين؟)</h2>
+          <p class="text-[11px] text-indigo-100">حساب فرق المصروفات بين محمود ونورا لشهر ${escapeHtml(month.label)}</p>
+          <div class="grid grid-cols-2 gap-2 text-center">
+            <div class="bg-white/10 rounded-xl p-2.5"><div class="text-[10px] text-sky-200">صرف محمود</div><div class="text-base font-black">${fmt(mSpent)} ج</div></div>
+            <div class="bg-white/10 rounded-xl p-2.5"><div class="text-[10px] text-pink-200">صرف نورا</div><div class="text-base font-black">${fmt(nSpent)} ج</div></div>
+          </div>
+          <div class="bg-white/15 rounded-xl p-3 text-center">
+            ${creditor ? `<div class="text-xs font-bold">بالمناصفة (50/50): على <b>${debtor}</b> دفع <b>${fmt(diff)} ج</b> لصالح <b>${creditor}</b></div>` : `<div class="text-xs font-extrabold text-emerald-200">الحساب متساوي تماماً 100% 🎉</div>`}
+          </div>
+          ${creditor && diff > 0 ? `<button type="button" id="btnSettleNow" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">✅ تسجيل تسوية (${fmt(diff)} ج)</button>` : ''}
+        </section>
+      `;
+      const sBtn = document.getElementById('btnSettleNow');
+      if (sBtn) sBtn.addEventListener('click', () => {
+        const nowIso = new Date().toISOString();
+        month.expenses.unshift({
+          id: 'settle_' + Date.now(), date: getLocalTodayStr(), time: new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+          amount: diff, catId: 'other', subName: 'تسوية', itemName: `تسوية مناصفة (${debtor} ← ${creditor})`,
+          items: ['تسوية مناصفة'], budgetId: DIRECT_SALARY_ID, kind: 'transfer', userId: mSpent > nSpent ? 'nora' : 'mahmoud',
+          createdAt: nowIso, updatedAt: nowIso
+        });
+        logActivity(`سجّل تسوية مناصفة بقيمة ${fmt(diff)} ج`);
+        saveState(); renderAll(); showToast('تم تسجيل التسوية');
+      });
+    }
+
+    function renderGam3eyaTab(container) {
+      if (!Array.isArray(state.gam3eyat)) state.gam3eyat = [];
+      const list = state.gam3eyat;
+      const totalMonthly = list.reduce((a, g) => a + (Number(g.installment) || 0), 0);
+
+      container.innerHTML = `
+        <section class="bg-gradient-to-br from-violet-700 via-purple-800 to-slate-900 rounded-2xl p-4 text-white shadow-md space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-black">💍 إدارة الجمعيات الأهلية</h2>
+              <p class="text-[11px] text-purple-100">متابعة الأقساط، دور القبض، والمدفوع</p>
+            </div>
+            <button type="button" id="btnAddGam3eya" class="px-3 py-1.5 rounded-xl bg-white text-purple-900 text-xs font-extrabold">+ جمعية جديدة</button>
+          </div>
+          <div class="bg-white/15 rounded-xl p-2.5 flex justify-between text-xs font-bold">
+            <span>إجمالي أقساط الجمعيات شهرياً:</span>
+            <span class="font-black">${fmt(totalMonthly)} ج</span>
+          </div>
+        </section>
+
+        <div class="space-y-2.5">
+          ${list.length === 0 ? `<div class="bg-white dark:bg-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-700">لا توجد جمعيات مسجلة بعد</div>` : list.map(g => {
+            const totalPool = (Number(g.installment) || 0) * (Number(g.monthsCount) || 1);
+            const paidPct = g.monthsCount > 0 ? Math.min(100, Math.round(((g.paidMonths || 0) / g.monthsCount) * 100)) : 0;
+            return `
+              <div class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2">
+                <div class="flex items-start justify-between">
+                  <div>
+                    <div class="text-sm font-extrabold text-slate-800 dark:text-slate-100">${escapeHtml(g.name)}</div>
+                    <div class="text-[11px] text-slate-500">القسط: ${fmt(g.installment)} ج × ${g.monthsCount} شهر = <strong class="text-purple-700 dark:text-purple-300">${fmt(totalPool)} ج</strong></div>
+                    <div class="text-[10.5px] text-slate-400">دور القبض: ${escapeHtml(g.payoutTurn || 'غير محدد')} • مدفوع ${g.paidMonths || 0} من ${g.monthsCount}</div>
+                  </div>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${g.received ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${g.received ? 'تم القبض ✅' : 'في الانتظار ⏳'}</span>
+                </div>
+                <div class="h-1.5 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden"><div class="h-full bg-purple-600" style="width:${paidPct}%"></div></div>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button type="button" data-g-pay="${escapeHtml(g.id)}" class="py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold">+ دفع قسط</button>
+                  <button type="button" data-g-rec="${escapeHtml(g.id)}" class="py-1.5 rounded-lg bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 text-[11px] font-bold">${g.received ? 'تراجع قبض' : 'تم القبض'}</button>
+                  <button type="button" data-g-del="${escapeHtml(g.id)}" class="py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/40 text-rose-600 text-[11px] font-bold">🗑️ حذف</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+
+      document.getElementById('btnAddGam3eya').addEventListener('click', () => {
+        showModal(`
+          <div class="p-4 space-y-2.5">
+            <h3 class="text-sm font-extrabold">+ إضافة جمعية جديدة</h3>
+            <input id="ngName" type="text" placeholder="اسم الجمعية (مثال: جمعية الشغل)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="ngInst" type="number" placeholder="القسط الشهري (ج)" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+              <input id="ngCount" type="number" placeholder="عدد الشهور" value="10" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            </div>
+            <input id="ngTurn" type="text" placeholder="موعد/ترتيب القبض (مثال: شهر 5)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            <div class="flex gap-2">
+              <button type="button" id="ngSave" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
+              <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('ngSave').addEventListener('click', () => {
+          const name = document.getElementById('ngName').value.trim();
+          const inst = parseFloat(document.getElementById('ngInst').value) || 0;
+          const cnt = parseInt(document.getElementById('ngCount').value, 10) || 1;
+          const turn = document.getElementById('ngTurn').value.trim();
+          if (!name || inst <= 0) return;
+          state.gam3eyat.push({ id: 'gam_' + Date.now(), name, installment: inst, monthsCount: cnt, paidMonths: 0, payoutTurn: turn, received: false });
+          saveState(); closeModal(); renderAll(); showToast('تمت إضافة الجمعية');
+        });
+      });
+
+      container.querySelectorAll('[data-g-pay]').forEach(b => b.addEventListener('click', () => {
+        const g = list.find(x => x.id === b.dataset.gPay);
+        if (!g) return;
+        g.paidMonths = Math.min(g.monthsCount, (g.paidMonths || 0) + 1);
+        logActivity(`دفع قسط جمعية "${g.name}" (${fmt(g.installment)} ج)`);
+        saveState(); renderAll(); showToast('تم تسجيل دفع القسط');
+      }));
+      container.querySelectorAll('[data-g-rec]').forEach(b => b.addEventListener('click', () => {
+        const g = list.find(x => x.id === b.dataset.gRec);
+        if (!g) return;
+        g.received = !g.received;
+        saveState(); renderAll();
+      }));
+      container.querySelectorAll('[data-g-del]').forEach(b => b.addEventListener('click', () => {
+        state.gam3eyat = list.filter(x => x.id !== b.dataset.gDel);
+        saveState(); renderAll(); showToast('تم الحذف');
+      }));
+    }
+
+    function renderNetWorthTab(container) {
+      const wallets = ensureWalletsInitialized();
+      const walletTotal = wallets.reduce((a, w) => a + (Number(w.balance) || 0), 0);
+      const savingsTotal = (state.savingsGoals || []).reduce((a, g) => a + (Number(g.saved) || 0), 0);
+      const debtSum = calcDebtTotals();
+      const assetsList = Array.isArray(state.assetsHoldings) ? state.assetsHoldings : [];
+      const assetsTotal = assetsList.reduce((a, x) => a + ((Number(x.qty) || 0) * (Number(x.unitPrice) || 0)), 0);
+      const netWorth = walletTotal + savingsTotal + assetsTotal - debtSum.remaining;
+
+      const allMonths = Object.values(state.months || {});
+      let yInc = 0, ySpent = 0, bestM = null, bestSave = -Infinity;
+      allMonths.forEach(m => {
+        const ms = calcMonthSummary(m);
+        yInc += ms.totalIncome;
+        ySpent += ms.totalSpent;
+        if (ms.remaining > bestSave) { bestSave = ms.remaining; bestM = m.label || m.name; }
+      });
+
+      container.innerHTML = `
+        <section class="bg-gradient-to-br from-slate-900 via-emerald-900 to-teal-900 rounded-2xl p-4 text-white shadow-md space-y-3">
+          <div class="text-xs text-emerald-200 font-bold">💎 مؤشر صافي الثروة (Net Worth)</div>
+          <div class="text-3xl font-black ${netWorth >= 0 ? 'text-emerald-300' : 'text-rose-300'}">${fmt(netWorth)} <span class="text-xs font-bold">جنيه</span></div>
+          <div class="grid grid-cols-4 gap-1.5 text-center pt-2 border-t border-white/15 text-[10.5px]">
+            <div><div class="text-teal-200">المحافظ</div><div class="font-black">${fmt(walletTotal)}</div></div>
+            <div><div class="text-emerald-200">الحصالة</div><div class="font-black">${fmt(savingsTotal)}</div></div>
+            <div><div class="text-amber-200">ذهب/عملات</div><div class="font-black">${fmt(assetsTotal)}</div></div>
+            <div><div class="text-rose-200">الديون</div><div class="font-black">-${fmt(debtSum.remaining)}</div></div>
+          </div>
+        </section>
+
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
+          <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">📆 التقرير السنوي المجمّع (${allMonths.length} شهر)</h3>
+          <div class="grid grid-cols-2 gap-2 text-center">
+            <div class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30"><div class="text-[10px] text-slate-500">إجمالي الدخل</div><div class="text-sm font-black text-emerald-700 dark:text-emerald-300">${fmt(yInc)} ج</div></div>
+            <div class="p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/30"><div class="text-[10px] text-slate-500">إجمالي المصروف</div><div class="text-sm font-black text-rose-700 dark:text-rose-300">${fmt(ySpent)} ج</div></div>
+            <div class="p-2.5 rounded-xl bg-brand-50 dark:bg-brand-950/30"><div class="text-[10px] text-slate-500">صافي التراكمي</div><div class="text-sm font-black text-brand-700 dark:text-teal-300">${fmt(yInc - ySpent)} ج</div></div>
+            <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30"><div class="text-[10px] text-slate-500">أفضل شهر توفيراً</div><div class="text-xs font-black text-amber-700 dark:text-amber-300 truncate">${escapeHtml(bestM || '-')}</div></div>
+          </div>
+        </section>
+                <section class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-extrabold text-slate-800 dark:text-slate-100">🪙 حافظة الذهب والعملات</h3>
+            <button type="button" id="btnAddAssetHolding" class="text-[11px] font-bold text-amber-700 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-300 px-2.5 py-1 rounded-lg">+ إضافة أصل</button>
+          </div>
+          ${assetsList.length === 0 ? '<div class="text-[11px] text-slate-400 text-center py-2">أضف جرامات الذهب أو المدخرات بالدولار لحسابها في صافي الثروة</div>' : `
+            <div class="space-y-1.5">
+              ${assetsList.map(a => `
+                <div class="p-2.5 rounded-xl bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200/70 dark:border-amber-800 flex items-center justify-between text-xs">
+                  <div>
+                    <div class="font-extrabold">${escapeHtml(a.name)}</div>
+                    <div class="text-[10.5px] text-slate-500">${a.qty} × ${fmt(a.unitPrice)} ج</div>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-black text-amber-700 dark:text-amber-300">${fmt(a.qty * a.unitPrice)} ج</span>
+                    <button type="button" data-del-asset="${escapeHtml(a.id)}" class="text-rose-500 font-black">×</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </section>
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2">
+          <h3 class="text-xs font-extrabold text-slate-800 dark:text-slate-100">🤲 حاسبة الزكاة والصدقة</h3>
+          <div class="grid grid-cols-2 gap-2 text-center">
+            <div class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/30">
+              <div class="text-[10px] text-slate-500">زكاة المال السنوية (2.5%)</div>
+              <div class="text-sm font-black text-emerald-700 dark:text-emerald-300">${fmt(Math.max(0, (walletTotal + savingsTotal + assetsTotal) * 0.025))} ج</div>
+            </div>
+            <div class="p-2.5 rounded-xl bg-teal-50 dark:bg-teal-950/30">
+              <div class="text-[10px] text-slate-500">صدقة شهرية مقترحة (2.5%)</div>
+              <div class="text-sm font-black text-teal-700 dark:text-teal-300">${fmt(calcMonthSummary(getCurrentMonth()).totalIncome * 0.025)} ج</div>
+            </div>
+          </div>
+        </section>
+<section class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2">
+          <h3 class="text-xs font-extrabold text-slate-800 dark:text-slate-100">📈 منحنى تطور صافي الرصيد (آخر 6 شهور)</h3>
+          <div class="h-44"><canvas id="nwAreaChart"></canvas></div>
+        </section>
+      `;
+      
+      document.getElementById('btnAddAssetHolding').addEventListener('click', () => {
+        showModal(`
+          <div class="p-4 space-y-2.5">
+            <h3 class="text-sm font-extrabold">🪙 إضافة ذهب أو عملة أجنبية</h3>
+            <input id="asName" type="text" placeholder="مثال: ذهب عيار 21 / دولار أمريكي" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            <div class="grid grid-cols-2 gap-2">
+              <input id="asQty" type="number" step="0.01" placeholder="الكمية (جرام / وحدة)" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+              <input id="asPrice" type="number" step="0.01" placeholder="السعر الحالي للوحدة (ج)" class="px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+            </div>
+            <div class="flex gap-2">
+              <button type="button" id="asSave" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">حفظ</button>
+              <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('asSave').addEventListener('click', () => {
+          const name = document.getElementById('asName').value.trim();
+          const qty = parseFloat(document.getElementById('asQty').value) || 0;
+          const unitPrice = parseFloat(document.getElementById('asPrice').value) || 0;
+          if (!name || qty <= 0 || unitPrice <= 0) return;
+          if (!Array.isArray(state.assetsHoldings)) state.assetsHoldings = [];
+          state.assetsHoldings.push({ id: 'as_' + Date.now(), name, qty, unitPrice });
+          saveState(); closeModal(); renderAll(); showToast('تمت إضافة الأصل لصافي الثروة');
+        });
+      });
+      container.querySelectorAll('[data-del-asset]').forEach(b => b.addEventListener('click', () => {
+        state.assetsHoldings = (state.assetsHoldings || []).filter(x => x.id !== b.dataset.delAsset);
+        saveState(); renderAll();
+      }));
+      const ctxNw = document.getElementById('nwAreaChart');
+      if (ctxNw && window.Chart) {
+        const sortedM = Object.keys(state.months || {}).sort().slice(-6);
+        let running = 0;
+        const nwPts = sortedM.map(k => {
+          running += calcMonthSummary(state.months[k]).remaining;
+          return { label: (state.months[k].label || k).slice(0, 10), val: running };
+        });
+        chartInstances.nwArea = new Chart(ctxNw, {
+          type: 'line',
+          data: { labels: nwPts.map(p => p.label), datasets: [{ label: 'التراكمي (ج)', data: nwPts.map(p => p.val), borderColor: '#0d9488', backgroundColor: 'rgba(13,148,136,0.16)', fill: true, tension: 0.35 }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+      }
+    }
+
+    function renderLeaksTab(container) {
+      const month = getCurrentMonth();
+      const exps = (month.expenses || []).filter(e => e.kind !== 'transfer' && !e.isRefund);
+      const smallGrouped = {};
+      exps.filter(e => Number(e.amount) > 0 && Number(e.amount) <= 150).forEach(e => {
+        const key = (e.itemName || 'مصروف').trim();
+        if (!smallGrouped[key]) smallGrouped[key] = { name: key, total: 0, count: 0 };
+        smallGrouped[key].total += Number(e.amount) || 0;
+        smallGrouped[key].count += 1;
+      });
+      const leaks = Object.values(smallGrouped).filter(x => x.count >= 2).sort((a, b) => b.total - a.total);
+
+      // Price Tracker across all months
+      const priceHist = {};
+      Object.values(state.months || {}).forEach(m => {
+        (m.expenses || []).forEach(e => {
+          const k = (e.itemName || '').trim();
+          if (!k || Number(e.amount) <= 0) return;
+          if (!priceHist[k]) priceHist[k] = [];
+          priceHist[k].push({ date: e.date, amount: Number(e.amount) });
+        });
+      });
+      const priceChanges = [];
+      Object.entries(priceHist).forEach(([name, arr]) => {
+        if (arr.length < 2) return;
+        arr.sort((a, b) => a.date.localeCompare(b.date));
+        const prev = arr[arr.length - 2].amount;
+        const curr = arr[arr.length - 1].amount;
+        if (prev > 0 && curr !== prev) {
+          priceChanges.push({ name, prev, curr, pct: Math.round(((curr - prev) / prev) * 100) });
+        }
+      });
+      priceChanges.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
+
+      container.innerHTML = `
+        <section class="bg-gradient-to-br from-amber-600 via-orange-700 to-slate-900 rounded-2xl p-4 text-white shadow-md">
+          <h2 class="text-base font-black">🕵️ كاشف التسريب المالي وتغيّر الأسعار</h2>
+          <p class="text-[11px] text-amber-100">يكتشف المصروفات الصغيرة المتكررة وتكلفتها السنوية</p>
+        </section>
+
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2">
+          <h3 class="text-xs font-extrabold text-slate-800 dark:text-slate-100">💧 مصروفات متكررة صغيرة (التكلفة السنوية)</h3>
+          ${leaks.length === 0 ? `<div class="text-xs text-slate-400 py-3 text-center">ممتاز! لا توجد تسريبات متكررة هذا الشهر.</div>` : leaks.slice(0, 8).map(l => `
+            <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-700 last:border-0 text-xs">
+              <div>
+                <div class="font-bold text-slate-800 dark:text-slate-100">${escapeHtml(l.name)} <span class="text-[10px] text-slate-400">(${l.count} مرات)</span></div>
+                <div class="text-[10px] text-rose-600 font-bold">سنوياً: ~${fmt(l.total * 12)} ج</div>
+              </div>
+              <span class="font-black text-amber-700 dark:text-amber-300">${fmt(l.total)} ج</span>
+            </div>
+          `).join('')}
+        </section>
+
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2">
+          <h3 class="text-xs font-extrabold text-slate-800 dark:text-slate-100">🏷️ متابع تغيّر أسعار الأصناف</h3>
+          ${priceChanges.length === 0 ? `<div class="text-xs text-slate-400 py-3 text-center">سجّل الأصناف بانتظام لمتابعة تغير أسعارها تلقائياً.</div>` : priceChanges.slice(0, 8).map(p => `
+            <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-slate-700 last:border-0 text-xs">
+              <div>
+                <div class="font-bold text-slate-800 dark:text-slate-100">${escapeHtml(p.name)}</div>
+                <div class="text-[10px] text-slate-400">السابق ${fmt(p.prev)} ج ← الحالي ${fmt(p.curr)} ج</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10.5px] font-black ${p.pct > 0 ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${p.pct > 0 ? '▲ +' : '▼ '}${p.pct}%</span>
+            </div>
+          `).join('')}
+        </section>
+      `;
+    }
+
+
+    function renderWarrantiesTab(container) {
+      const items = [];
+      const todayMs = new Date(getCairoTodayStr() + 'T12:00:00Z').getTime();
+      Object.values(state.months || {}).forEach(m => {
+        (m.expenses || []).forEach(e => {
+          const wm = Number(e.warrantyMonths) || 0;
+          if (wm > 0) {
+            const d = new Date((e.date || getCairoTodayStr()) + 'T12:00:00Z');
+            d.setUTCMonth(d.getUTCMonth() + wm);
+            const expStr = d.toISOString().slice(0, 10);
+            const daysLeft = Math.ceil((d.getTime() - todayMs) / 86400000);
+            items.push({ name: e.itemName || 'جهاز / مشتريات', amount: e.amount, date: e.date, months: wm, expStr, daysLeft });
+          }
+        });
+      });
+      items.sort((a, b) => a.daysLeft - b.daysLeft);
+      container.innerHTML = `
+        <section class="bg-gradient-to-br from-slate-800 via-teal-900 to-slate-900 rounded-2xl p-4 text-white shadow-md space-y-1.5">
+          <h2 class="text-base font-black">🛡️ خزينة الضمانات (${items.length})</h2>
+          <p class="text-[11px] text-teal-100">متابعة كل الأجهزة والمشتريات المسجل لها مدة ضمان</p>
+        </section>
+        ${items.length === 0 ? '<div class="bg-white dark:bg-slate-800 rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200 dark:border-slate-700">لا توجد مشتريات مسجل لها ضمان بعد — يمكنك إدخال مدة الضمان عند تسجيل أي مصروف</div>' : `
+          <div class="space-y-2.5">
+            ${items.map(it => {
+              const badgeCls = it.daysLeft < 0 ? 'bg-rose-100 text-rose-700' : it.daysLeft <= 30 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700';
+              const badgeTxt = it.daysLeft < 0 ? 'منتهي' : it.daysLeft <= 30 ? `ينتهي خلال ${it.daysLeft} يوم` : `ساري (${it.daysLeft} يوم)`;
+              return `
+                <div class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100">${escapeHtml(it.name)}</div>
+                    <div class="text-[10.5px] text-slate-500">شراء: ${escapeHtml(it.date)} • ${it.months} شهر • ينتهي: ${it.expStr}</div>
+                  </div>
+                  <div class="text-left shrink-0">
+                    <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full ${badgeCls}">${badgeTxt}</span>
+                    <div class="text-[11px] font-black text-slate-600 dark:text-slate-300 mt-1">${fmt(it.amount)} ج</div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `}
+      `;
+    }
+
+    function renderCalendarTab(container) {
+      const month = getCurrentMonth();
+      const [yStr, mStr] = month.key.split('-');
+      const daysInMonth = new Date(Number(yStr), Number(mStr), 0).getDate();
+      const byDay = {};
+      (month.expenses || []).forEach(e => {
+        if (e.kind === 'transfer') return;
+        const d = Number((e.date || '').split('-')[2] || 0);
+        if (d > 0) byDay[d] = (byDay[d] || 0) + (e.isRefund ? -Number(e.amount) : Number(e.amount));
+      });
+      const todayDay = getCairoTodayStr().startsWith(month.key) ? Number(getCairoTodayStr().split('-')[2]) : daysInMonth;
+      let noSpendDays = 0;
+      for (let d = 1; d <= todayDay; d++) if (!byDay[d] || byDay[d] <= 0) noSpendDays++;
+
+      container.innerHTML = `
+        <section class="bg-gradient-to-br from-teal-700 to-slate-900 rounded-2xl p-4 text-white shadow-md flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-black">📅 تقويم المصروفات — ${escapeHtml(month.label)}</h2>
+            <p class="text-[11px] text-teal-100">أيام بدون صرف متغير: <b>${noSpendDays} يوم</b> 🌿</p>
+          </div>
+        </section>
+
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-3 border border-slate-200 dark:border-slate-700 shadow-sm">
+          <div class="grid grid-cols-5 gap-1.5">
+            ${Array.from({ length: daysInMonth }, (_, i) => i + 1).map(day => {
+              const val = byDay[day] || 0;
+              return `
+                <div class="p-2 rounded-xl border text-center ${val === 0 ? 'bg-emerald-50/70 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900' : val > 500 ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800' : 'bg-slate-50 dark:bg-slate-900 border-slate-200 dark:border-slate-700'}">
+                  <div class="text-[10px] font-bold text-slate-400">يوم ${day}</div>
+                  <div class="text-[11px] font-black mt-0.5 ${val === 0 ? 'text-emerald-600' : 'text-slate-800 dark:text-slate-100'}">${val > 0 ? fmt(val) : 'صفر'}</div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </section>
+      `;
+    }
+
     function openAppDrawer() {
       const overlay = document.getElementById('appDrawerOverlay');
       const body = document.getElementById('appDrawerBody');
@@ -5036,7 +6085,9 @@
             { tab: 'debts', icon: '💳', label: 'الديون والأقساط', desc: 'تقسيمة الديون وخطة السداد', badge: debtSum.remaining > 0 ? fmt(debtSum.remaining) + ' ج' : '' },
             { tab: 'savings', icon: '🐷', label: 'الحصالة والادخار', desc: 'أهداف التحويش', badge: (state.savingsGoals || []).length ? (state.savingsGoals || []).length : '' },
             { tab: 'recurring', icon: '🔁', label: 'الالتزامات المتكررة', desc: 'الفواتير والاشتراكات الثابتة', badge: unpaidFixed > 0 ? unpaidFixed + ' مستحق' : '' },
-            { tab: 'wallets', icon: '👛', label: 'المحافظ والحسابات', desc: 'الكاش والبنك والتحويلات' }
+            { tab: 'wallets', icon: '👛', label: 'المحافظ والحسابات', desc: 'الكاش والبنك والتحويلات' },
+            { tab: 'gam3eya', icon: '💍', label: 'الجمعيات الأهلية', desc: 'الأقساط ودور القبض' },
+            { tab: 'settlement', icon: '🤝', label: 'تسوية المناصفة', desc: 'مين ليه عند مين بينكما' }
           ]
         },
         {
@@ -5047,7 +6098,10 @@
             { tab: 'analytics', icon: '📈', label: 'التحليل والبحث الذكي', desc: 'يوم بيوم وكلمات مفتاحية' },
             { tab: 'comparisons', icon: '📉', label: 'المقارانات و 50/30/20', desc: 'رسوم بيانية ومقارنة الشهور' },
             { tab: 'calculator', icon: '🧮', label: 'الحاسبة الذكية للمرتب', desc: 'حاسبة وتوزيع آلي' },
-            { tab: 'aibot', icon: '🤖', label: 'بوت بيتنا الذكي', desc: 'اسأله عن أي مصروف واحسب فوراً' }
+            { tab: 'aibot', icon: '🤖', label: 'بوت بيتنا الذكي', desc: 'اسأله عن أي مصروف واحسب فوراً' },
+            { tab: 'networth', icon: '💎', label: 'صافي الثروة والسنوي', desc: 'الأصول والديون وتقرير السنة' },
+            { tab: 'leaks', icon: '🕵️', label: 'كاشف التسريب والأسعار', desc: 'المصاريف الصغيرة وتغير الأسعار' },
+            { tab: 'calendar', icon: '📅', label: 'تقويم المصروفات', desc: 'تحدي أيام بدون صرف' }
           ]
         },
         {
@@ -5132,14 +6186,16 @@
 
         <!-- Appearance & Logout -->
         <section class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-slate-200 dark:border-slate-700 shadow-sm space-y-2.5">
-          <div class="flex items-center justify-between">
-            <div>
-              <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100">الوضع الليلي (Dark Mode)</div>
-              <div class="text-[11px] text-slate-400">مريح للعين أثناء الاستخدام الليلي</div>
+          <div>
+            <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-1.5">🌓 مظهر التطبيق</div>
+            <div class="grid grid-cols-4 gap-1.5 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl text-[11px] font-bold">
+              ${[
+                { id: 'auto', label: 'تلقائي' },
+                { id: 'light', label: 'فاتح ☀️' },
+                { id: 'warm', label: 'ورق دافئ 📜' },
+                { id: 'dark', label: 'داكن 🌙' }
+              ].map(m => `<button type="button" data-app-mode="${m.id}" class="py-1.5 rounded-lg transition ${(state.appearanceMode || (state.darkMode ? 'dark' : 'light')) === m.id ? 'bg-white dark:bg-slate-700 text-brand-700 dark:text-teal-300 shadow-sm font-extrabold' : 'text-slate-500'}">${m.label}</button>`).join('')}
             </div>
-            <button type="button" id="btnToggleDark" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold ${state.darkMode ? 'bg-teal-600 text-white' : 'bg-slate-100 text-slate-700'}">
-              ${state.darkMode ? 'مفعّل 🌙' : 'إيقاف ☀️'}
-            </button>
           </div>
           <div class="pt-2 border-t border-slate-100 dark:border-slate-700">
             <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-2">🎨 لون التطبيق المفضل (9 ألوان)</div>
@@ -5155,6 +6211,16 @@
               <div class="text-[11px] text-slate-400">أضف فئة بأيقونة ولون من اختيارك</div>
             </div>
             <button type="button" id="btnOpenCustomCat" class="px-3 py-1.5 rounded-xl bg-brand-50 dark:bg-brand-900/50 text-brand-700 dark:text-teal-300 text-xs font-extrabold">+ فئة جديدة</button>
+          </div>
+          ${(state.userCategories && state.userCategories.length) ? `
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              ${state.userCategories.map(uc => `<span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 text-[11px] font-bold">${escapeHtml(uc.icon)} ${escapeHtml(uc.name)} <button type="button" data-del-ucat="${escapeHtml(uc.id)}" class="text-rose-500 font-black">×</button></span>`).join('')}
+            </div>
+          ` : ''}
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-700 grid grid-cols-3 gap-1.5">
+            <button type="button" id="btnExportJsonBackup" class="py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-[10.5px] font-extrabold text-slate-700 dark:text-slate-200">💾 نسخة JSON</button>
+            <label class="py-2 rounded-xl bg-slate-100 dark:bg-slate-700 text-[10.5px] font-extrabold text-slate-700 dark:text-slate-200 text-center cursor-pointer">📥 استعادة<input id="inpRestoreJson" type="file" accept=".json,application/json" class="hidden" /></label>
+            <button type="button" id="btnShareWaSummary" class="py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-[10.5px] font-extrabold text-emerald-700 dark:text-emerald-300">💬 واتساب</button>
           </div>
           <button type="button" id="btnLogoutNow" class="w-full py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 text-xs font-extrabold flex items-center justify-center gap-1.5">
             <i data-lucide="log-out" class="w-4 h-4"></i>
@@ -5238,7 +6304,11 @@
         showToast('تم حفظ تعديلات حسابك بنجاح');
       });
 
-      document.getElementById('btnToggleDark').addEventListener('click', () => { state.darkMode = !state.darkMode; saveState(true); renderAll(); });
+            container.querySelectorAll('[data-app-mode]').forEach(btn => btn.addEventListener('click', () => {
+        state.appearanceMode = btn.dataset.appMode;
+        saveState();
+        renderAll();
+      }));
       container.querySelectorAll('[data-theme-color]').forEach(btn => btn.addEventListener('click', () => {
         state.themeColor = btn.dataset.themeColor;
         saveState(true);
@@ -5247,6 +6317,35 @@
       }));
       const btnCustomCat = document.getElementById('btnOpenCustomCat');
       if (btnCustomCat) btnCustomCat.addEventListener('click', openCreateCategoryModal);
+      container.querySelectorAll('[data-del-ucat]').forEach(b => b.addEventListener('click', () => {
+        state.userCategories = (state.userCategories || []).filter(x => x.id !== b.dataset.delUcat);
+        saveState(); renderAll(); showToast('تم حذف الفئة المخصصة');
+      }));
+      document.getElementById('btnExportJsonBackup').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `baytna_backup_${getLocalTodayStr()}.json`;
+        a.click();
+        showToast('💾 تم تنزيل النسخة الاحتياطية');
+      });
+      document.getElementById('inpRestoreJson').addEventListener('change', (ev) => {
+        const file = ev.target.files[0]; if (!file) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const parsed = JSON.parse(r.result);
+            if (parsed && parsed.months) { state = migrateState(parsed); saveState(); renderAll(); showToast('📥 تمت استعادة البيانات بنجاح'); }
+            else showToast('ملف غير صالح', 'error');
+          } catch (err) { showToast('تعذر قراءة الملف', 'error'); }
+        };
+        r.readAsText(file);
+      });
+      document.getElementById('btnShareWaSummary').addEventListener('click', () => {
+        const m = getCurrentMonth(); const s = calcMonthSummary(m);
+        const txt = `📊 *ملخص ميزانية بيتنا (${m.label})*\n💰 الدخل: ${fmt(s.totalIncome, true)} ج\n💸 المصروف: ${fmt(s.totalSpent, true)} ج\n✅ المتبقي: ${fmt(s.remaining, true)} ج`;
+        window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+      });
       document.getElementById('btnLogoutNow').addEventListener('click', lockAndLogout);
 
       document.getElementById('btnPwaInstall').addEventListener('click', async () => {
@@ -5895,9 +6994,43 @@
         </div>
 
         <!-- 2. Amount Input + Quick Chips -->
-        <div class="mb-3">
-          <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">إجمالي المبلغ المدفوع (جنيه)</label>
+        
+          <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-900 p-2 rounded-xl border border-dashed border-slate-300 dark:border-slate-600">
+            <label class="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-[11px] font-extrabold text-brand-700 dark:text-teal-300 cursor-pointer">
+              <span>📷 مسح فاتورة / QR</span>
+              <input id="expReceiptInput" type="file" accept="image/*" capture="environment" class="hidden" />
+            </label>
+            <button type="button" id="btnParseSmsExp" class="px-2.5 py-1.5 rounded-lg bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-[11px] font-extrabold">📩 رسالة بنك</button>
+
+            <button type="button" id="btnToggleSplitExp" class="px-2.5 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-[11px] font-extrabold">✂️ تقسيم فئات</button>
+          </div>
+          <div id="expSplitBox" class="hidden space-y-1.5 p-2.5 rounded-xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-800">
+            <div class="text-[10.5px] font-extrabold text-amber-800 dark:text-amber-300">تقسيم المبلغ على بند إضافي:</div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <select id="expSplitCat" class="px-2 py-1.5 text-[11px] rounded-lg border border-amber-200 bg-white dark:bg-slate-800 font-bold">
+                ${getAllCategories().map(c => `<option value="${escapeHtml(c.id)}">${c.icon} ${escapeHtml(c.name)}</option>`).join('')}
+              </select>
+              <input id="expSplitAmt" type="number" step="0.01" placeholder="مبلغ الجزء الثاني" class="px-2 py-1.5 text-[11px] rounded-lg border border-amber-200 bg-white dark:bg-slate-800 font-bold" />
+            </div>
+          </div>
+          <div id="expSmsBox" class="hidden space-y-1.5 p-2.5 rounded-xl bg-sky-50/80 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800">
+            <div class="text-[10.5px] font-extrabold text-sky-800 dark:text-sky-300">الصق رسالة البنك أو فودافون كاش أو إنستاباي:</div>
+            <textarea id="expSmsText" rows="2" placeholder="مثال: تم خصم مبلغ 450.00 ج من بطاقتك في كارفور..." class="w-full px-2 py-1.5 text-[11px] rounded-lg border border-sky-200 bg-white dark:bg-slate-800 font-bold"></textarea>
+            <button type="button" id="btnApplySmsParse" class="w-full py-1.5 rounded-lg bg-sky-600 text-white text-[11px] font-extrabold">استخراج المبلغ والمتجر تلقائياً</button>
+          </div>
+<div class="mb-3">
+          <div class="flex items-center justify-between mb-1">
+            <label class="text-xs font-bold text-slate-700 dark:text-slate-300">إجمالي المبلغ المدفوع (جنيه)</label>
+            <button type="button" id="btnToggleMiniCalc" class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-brand-50 dark:bg-brand-900/50 text-brand-700 dark:text-teal-300">🧮 آلة حاسبة</button>
+          </div>
           <input id="expAmountInput" type="number" inputmode="decimal" step="0.5" value="${existingExp ? existingExp.amount : ''}" placeholder="0" class="w-full px-3.5 py-2.5 text-xl font-extrabold text-brand-800 dark:text-teal-300 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-brand-600" />
+          <div id="expMiniCalcBox" class="hidden mt-2 p-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1.5">
+            <input id="expMiniCalcExpr" type="text" readonly placeholder="0" class="w-full px-2.5 py-1.5 text-sm font-black text-left bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700" dir="ltr" />
+            <div class="grid grid-cols-4 gap-1" dir="ltr">
+              ${['7','8','9','/','4','5','6','*','1','2','3','-','.','0','C','+'].map(k => `<button type="button" data-mck="${k}" class="py-1.5 rounded-lg bg-white dark:bg-slate-800 text-xs font-extrabold border border-slate-200 dark:border-slate-700">${k === '*' ? '×' : k === '/' ? '÷' : k}</button>`).join('')}
+            </div>
+            <button type="button" id="btnMiniCalcApply" class="w-full py-1.5 rounded-lg bg-brand-700 text-white text-xs font-extrabold">= تطبيق الناتج</button>
+          </div>
           <div class="flex gap-1.5 mt-1.5 overflow-x-auto no-scrollbar">
             ${[10, 20, 50, 100, 200, 500].map(v => `<button type="button" data-qamt="${v}" class="qamt-btn shrink-0 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-700 hover:bg-brand-100 text-[11px] font-bold text-slate-700 dark:text-slate-200">+${v}</button>`).join('')}
           </div>
@@ -5957,6 +7090,20 @@
           </div>
         </div>
 
+        <div class="mb-3">
+          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">👛 المحفظة / طريقة الدفع (يُخصم تلقائياً)</label>
+          <select id="expWalletSelect" class="w-full px-2.5 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold">
+            ${(() => {
+              const ws = ensureWalletsInitialized();
+              const defId = existingExp ? (existingExp.walletId || '') : ((ws.find(x => x.isDefault) || ws[0] || {}).id || '');
+              return `<option value="">بدون ربط بمحفظة</option>` + ws.map(w => `<option value="${escapeHtml(w.id)}" ${w.id === defId ? 'selected' : ''}>${escapeHtml(w.icon || '👛')} ${escapeHtml(w.name)} (${fmt(w.balance)} ج)</option>`).join('');
+            })()}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">🛡️ مدة الضمان بالأشهر (اختياري للأجهزة/الصيانة)</label>
+          <input id="expWarrantyInput" type="number" min="0" max="120" value="${existingExp && existingExp.warrantyMonths ? existingExp.warrantyMonths : ''}" placeholder="مثال: 12 أو 24 شهر" class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-bold" />
+        </div>
         <div class="mb-4">
           <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">الكمية / ملاحظة (اختياري)</label>
           <input id="expNoteInput" type="text" value="${escapeHtml(existingExp ? (existingExp.note || '') : '')}" placeholder="مثال: كيلو كل نص لوحده، من عند عكوش..." class="w-full px-3 py-2 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl" />
@@ -5968,6 +7115,72 @@
       `);
 
       document.getElementById('closeExpModal').addEventListener('click', closeModal);
+      const mcBox = document.getElementById('expMiniCalcBox');
+      const mcExpr = document.getElementById('expMiniCalcExpr');
+      
+      const recInp = document.getElementById('expReceiptInput');
+      if (recInp) recInp.addEventListener('change', async (ev) => {
+        const file = ev.target.files[0]; if (!file) return;
+        showToast('📷 تم إرفاق الفاتورة — جاري قراءة البيانات...');
+        try {
+          if ('BarcodeDetector' in window) {
+            const bmp = await createImageBitmap(file);
+            const det = new BarcodeDetector({ formats: ['qr_code'] });
+            const codes = await det.detect(bmp);
+            if (codes && codes.length && codes[0].rawValue) {
+              const mNum = codes[0].rawValue.match(/(\d+(?:\.\d{1,2})?)/);
+              if (mNum) document.getElementById('expAmountInput').value = mNum[1];
+              showToast('✅ تم استخراج بيانات QR الفاتورة');
+              return;
+            }
+          }
+        } catch (err) {}
+        const nEl = document.getElementById('expNoteInput') || document.getElementById('smartItemSearch'); if (nEl && !nEl.value) nEl.value = file.name.replace(/\.[^.]+$/, '');
+      });
+      const btnSplit = document.getElementById('btnToggleSplitExp');
+      if (btnSplit) btnSplit.addEventListener('click', () => {
+        document.getElementById('expSplitBox').classList.toggle('hidden');
+      });
+      const btnSms = document.getElementById('btnParseSmsExp');
+      if (btnSms) btnSms.addEventListener('click', () => document.getElementById('expSmsBox').classList.toggle('hidden'));
+      const btnApplySms = document.getElementById('btnApplySmsParse');
+      if (btnApplySms) btnApplySms.addEventListener('click', () => {
+        const txt = (document.getElementById('expSmsText').value || '').trim();
+        if (!txt) return;
+        const amtM = txt.match(/(?:EGP|جنيه|ج\.م|مبلغ|بمبلغ|بقيمة|سحب|دفع|تحويل)?\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:EGP|LE|جنيه|ج\.م|ج)?/i);
+        if (amtM) document.getElementById('expAmountInput').value = amtM[1].replace(/,/g, '');
+        const merchM = txt.match(/(?:في|لدى|إلى|لـ|at|to)\s+([^\n\.,،]{2,28})/i);
+        if (merchM) {
+          const si = document.getElementById('smartItemSearch');
+          if (si) si.value = merchM[1].trim();
+        }
+        const wSel = document.getElementById('expWalletSelect');
+        if (wSel) {
+          if (/فودافون|اتصالات|اورانج|instapay|إنستاباي|انستاباي/i.test(txt)) wSel.value = 'w_ewallet';
+          else if (/فيزا|بطاق|كارت|card|visa/i.test(txt)) wSel.value = 'w_card';
+          else if (/بنك|حساب|atm/i.test(txt)) wSel.value = 'w_bank';
+        }
+        document.getElementById('expSmsBox').classList.add('hidden');
+        showToast('📩 تم استخراج بيانات الرسالة بنجاح');
+      });
+document.getElementById('btnToggleMiniCalc').addEventListener('click', () => {
+        mcBox.classList.toggle('hidden');
+        if (!mcBox.classList.contains('hidden') && !mcExpr.value) mcExpr.value = document.getElementById('expAmountInput').value || '';
+      });
+      document.querySelectorAll('[data-mck]').forEach(b => b.addEventListener('click', () => {
+        const k = b.dataset.mck;
+        if (k === 'C') mcExpr.value = '';
+        else mcExpr.value += k;
+      }));
+      document.getElementById('btnMiniCalcApply').addEventListener('click', () => {
+        const res = safeEvalCalc(mcExpr.value);
+        if (res !== null && Number.isFinite(res) && res > 0) {
+          document.getElementById('expAmountInput').value = Math.round(res * 100) / 100;
+          mcBox.classList.add('hidden');
+        } else {
+          showToast('تعبير حسابي غير صالح', 'error');
+        }
+      });
 
       document.querySelectorAll('.qamt-btn').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -6152,24 +7365,54 @@
 
         const finalName = selectedItems.join(' + ');
         const budgetId = document.getElementById('expBudgetSelect').value;
+        const walletId = document.getElementById('expWalletSelect') ? document.getElementById('expWalletSelect').value : '';
         const dateVal = document.getElementById('expDateInput').value || todayStr;
         const noteVal = document.getElementById('expNoteInput').value.trim();
+        const warrantyVal = parseInt((document.getElementById('expWarrantyInput') && document.getElementById('expWarrantyInput').value) || '0', 10) || 0;
         const nowTime = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
         const nowIso = new Date().toISOString();
         const savedSub = selectedSubName === '__ALL__' ? getCatById(selectedCatId).subcategories[0].name : selectedSubName;
+        const wallets = ensureWalletsInitialized();
 
         if (existingExp) {
+          if (existingExp.walletId) {
+            const oldW = wallets.find(w => w.id === existingExp.walletId);
+            if (oldW) oldW.balance = (Number(oldW.balance) || 0) + (Number(existingExp.amount) || 0);
+          }
+          if (walletId) {
+            const newW = wallets.find(w => w.id === walletId);
+            if (newW) newW.balance = (Number(newW.balance) || 0) - amt;
+          }
           existingExp.amount = amt; existingExp.catId = selectedCatId; existingExp.subName = savedSub;
           existingExp.itemName = finalName; existingExp.items = [...selectedItems];
-          existingExp.budgetId = budgetId; existingExp.date = dateVal;
-          existingExp.note = noteVal; existingExp.updatedAt = nowIso;
+          existingExp.budgetId = budgetId; existingExp.walletId = walletId; existingExp.date = dateVal;
+          existingExp.note = noteVal; existingExp.warrantyMonths = warrantyVal; existingExp.updatedAt = nowIso;
           logActivity(`عدّل مصروف "${finalName}" إلى ${fmt(amt)} ج`);
           showToast('تم تعديل المصروف بنجاح');
         } else {
+          if (walletId) {
+            const w = wallets.find(x => x.id === walletId);
+            if (w) w.balance = (Number(w.balance) || 0) - amt;
+          }
+          const splitAmtEl = document.getElementById('expSplitAmt');
+          const splitCatEl = document.getElementById('expSplitCat');
+          const splitBoxVisible = document.getElementById('expSplitBox') && !document.getElementById('expSplitBox').classList.contains('hidden');
+          const splitAmtVal = splitBoxVisible && splitAmtEl ? (parseFloat(splitAmtEl.value) || 0) : 0;
+          let primaryAmt = amt;
+          if (splitAmtVal > 0 && splitAmtVal < amt && splitCatEl) {
+            primaryAmt = fromPiasters(toPiasters(amt) - toPiasters(splitAmtVal));
+            month.expenses.unshift({
+              id: 'exp_' + Date.now() + '_sp',
+              date: dateVal, time: nowTime, amount: splitAmtVal, catId: splitCatEl.value, subName: savedSub,
+              itemName: (finalName || 'مصروف') + ' (جزء مقسّم)', items: [...selectedItems],
+              budgetId: findBudgetIdForCat(splitCatEl.value) || DIRECT_SALARY_ID, walletId, note: noteVal,
+              warrantyMonths: warrantyVal, userId: state.activeUserId, createdAt: nowIso, updatedAt: nowIso
+            });
+          }
           month.expenses.unshift({
             id: 'exp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            date: dateVal, time: nowTime, amount: amt, catId: selectedCatId, subName: savedSub,
-            itemName: finalName, items: [...selectedItems], budgetId, note: noteVal,
+            date: dateVal, time: nowTime, amount: primaryAmt, catId: selectedCatId, subName: savedSub,
+            itemName: finalName, items: [...selectedItems], budgetId, walletId, note: noteVal, warrantyMonths: warrantyVal,
             userId: state.activeUserId, createdAt: nowIso, updatedAt: nowIso
           });
           logActivity(`سجّل مصروف "${finalName}" بقيمة ${fmt(amt)} ج`);
@@ -6388,7 +7631,7 @@
         state.months[key] = {
           key, label, updatedAt: nowIso,
           incomes: copy ? cur.incomes.map((x, i) => ({ ...x, id: `inc_${key}_${i}`, updatedAt: nowIso })) : [],
-          budgets: copy ? cur.budgets.map((x, i) => ({ ...x, id: `b_${key}_${i}`, updatedAt: nowIso })) : createDefaultBudgetItems().budgets,
+          budgets: copy ? cur.budgets.map((x, i) => ({ ...x, id: `b_${key}_${i}`, skippedThisMonth: false, updatedAt: nowIso })) : (cur.budgets || []).filter(b => b.isFixed).map((x, i) => ({ ...x, id: `b_${key}_fx_${i}`, skippedThisMonth: false, updatedAt: nowIso })).concat(createDefaultBudgetItems().budgets.filter(db => !(cur.budgets || []).some(cb => cb.isFixed && cb.name === db.name))),
           expenses: []
         };
         state.activeMonthKey = key;
@@ -6590,6 +7833,12 @@
 
     document.getElementById('btnSwitchUser').addEventListener('click', openSwitchUserModal);
     document.getElementById('btnOpenDrawer').addEventListener('click', openAppDrawer);
+    document.getElementById('btnPrivacyMode').addEventListener('click', () => {
+      state.privacyMode = !state.privacyMode;
+      saveState(true);
+      renderAll();
+      showToast(state.privacyMode ? 'تم إخفاء الأرقام 👁️' : 'تم إظهار الأرقام');
+    });
     document.getElementById('btnCloseDrawer').addEventListener('click', closeAppDrawer);
     document.getElementById('appDrawerOverlay').addEventListener('click', (e) => { if (e.target.id === 'appDrawerOverlay') closeAppDrawer(); });
       document.getElementById('btnLockApp').addEventListener('click', lockAndLogout);
@@ -6621,6 +7870,15 @@
       } else {
         showLoginScreen(state.activeUserId);
       }
+    })();
+
+    (function handlePwaShortcuts() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const act = params.get('action');
+        if (act === 'aibot') { activeTab = 'aibot'; }
+        else if (act === 'add') { setTimeout(() => { if (typeof isAuthenticated !== 'undefined' && isAuthenticated) openExpenseModal(); }, 600); }
+      } catch (e) {}
     })();
   </script>
 </body>
