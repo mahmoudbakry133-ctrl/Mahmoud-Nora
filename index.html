@@ -236,7 +236,7 @@
         <input id="rememberLoginCheck" type="checkbox" checked class="w-4 h-4 accent-teal-400 rounded" />
         <span>تذكر دخولي على هذا الهاتف تلقائياً</span>
       </label>
-      <div class="text-center text-[10px] text-teal-200/70"><span id="loginVersionLabel">الإصدار 6.0.0 Pro</span> — بياناتكما محمية ومتزامنة لحظياً</div>
+      <div class="text-center text-[10px] text-teal-200/70"><span id="loginVersionLabel">الإصدار 6.1.0 Pro</span> — بياناتكما محمية ومتزامنة لحظياً</div>
     </div>
   </div>
 
@@ -360,7 +360,7 @@
   <div id="toastContainer"></div>
 
   <script>
-    const APP_VERSION = '6.0.0';
+    const APP_VERSION = '6.1.0';
     const APP_SHARE_URL = 'https://mahmoudbakry133-ctrl.github.io/Mahmoud-Nora/';
     const DIRECT_SALARY_ID = '__direct_salary__';
     function toPiasters(v) { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) : 0; }
@@ -8061,7 +8061,13 @@ document.getElementById('btnToggleMiniCalc').addEventListener('click', () => {
     (function setupPwa() {
       if ('serviceWorker' in navigator && location.protocol === 'https:') {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('./sw.js').catch(() => {});
+          navigator.serviceWorker.register('./sw.js?v=' + APP_VERSION, { updateViaCache: 'none' }).then(reg => {
+            reg.update().catch(() => {});
+          }).catch(() => {});
+          let swReloaded = false;
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (!swReloaded) { swReloaded = true; location.reload(); }
+          });
         });
       }
     })();

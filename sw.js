@@ -1,4 +1,4 @@
-const CACHE_NAME = 'baytna-budget-v6.0';
+const CACHE_NAME = 'baytna-budget-v6.1';
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -16,8 +16,9 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = event.request.url;
   if (event.request.method !== 'GET' || url.includes('firebaseio.com') || url.includes('version.json')) return;
+  const req = (url.endsWith('/') || url.includes('index.html')) ? new Request(event.request, { cache: 'no-cache' }) : event.request;
   event.respondWith(
-    fetch(event.request).then((res) => {
+    fetch(req).then((res) => {
       if (res && res.ok) {
         const clone = res.clone();
         caches.open(CACHE_NAME).then((c) => c.put(event.request, clone)).catch(() => {});

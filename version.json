@@ -1,5 +1,5 @@
 {
-  "version": "6.0.0",
+  "version": "6.1.0",
   "updatedAt": "2026-12-14",
-  "notes": "V6.0 Pro UI & Architecture: Full Dynamic Theme Engine, OLED Dark Mode, Glass Bottom Nav, Speed-Dial FAB, Offline Queue, Self-Audit"
+  "notes": "V6.1 Pro: Instant PWA Auto-Update & No-Cache Service Worker + All V6.0 Pro Features"
 }
