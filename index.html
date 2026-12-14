@@ -180,6 +180,16 @@
 
     /* V6.2 Header Fix & Fintech Hero Card */
     .hero-card { background: linear-gradient(135deg, var(--b-700, #0f766e) 0%, var(--b-800, #115e59) 55%, #0f172a 100%) !important; }
+
+    /* V7.0 Flagship Fintech UI */
+    .hero-card {
+      background: radial-gradient(circle at 15% 15%, rgba(255,255,255,0.14) 0%, transparent 45%),
+                  linear-gradient(135deg, var(--b-700, #0f766e) 0%, var(--b-800, #115e59) 55%, #09111e 100%) !important;
+      border-radius: 24px !important;
+      box-shadow: 0 16px 34px -10px color-mix(in srgb, var(--b-800, #115e59) 55%, transparent) !important;
+    }
+    .fintech-pill { transition: transform 0.14s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.15s ease; }
+    .fintech-pill:active { transform: scale(0.95); }
   </style>
 </head>
 <body>
@@ -239,7 +249,7 @@
         <input id="rememberLoginCheck" type="checkbox" checked class="w-4 h-4 accent-teal-400 rounded" />
         <span>تذكر دخولي على هذا الهاتف تلقائياً</span>
       </label>
-      <div class="text-center text-[10px] text-teal-200/70"><span id="loginVersionLabel">الإصدار 6.2.0 Pro</span> — بياناتكما محمية ومتزامنة لحظياً</div>
+      <div class="text-center text-[10px] text-teal-200/70"><span id="loginVersionLabel">الإصدار 7.0.0 Flagship</span> — بياناتكما محمية ومتزامنة لحظياً</div>
     </div>
   </div>
 
@@ -287,16 +297,7 @@
         </button>
       </div>
 
-      <!-- Sleek 4-Action Utility Bar -->
-      <div class="mt-2 grid grid-cols-4 gap-1 bg-black/15 rounded-xl p-1 text-[10.5px] font-bold">
-        <button id="btnPrivacyMode" type="button" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center gap-1">👁️ <span>الأرقام</span></button>
-        <button id="btnReadOnlyMode" type="button" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center gap-1">🛡️ <span>مشاهدة</span></button>
-        <button id="btnPartnerAlerts" type="button" class="relative py-1 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center gap-1">
-          ❤️ <span>تفاعلات</span>
-          <span id="partnerAlertsBadge" class="hidden min-w-[15px] h-3.5 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">0</span>
-        </button>
-        <button id="btnLockApp" type="button" class="py-1 rounded-lg bg-white/10 hover:bg-white/20 flex items-center justify-center gap-1">🔒 <span>قفل</span></button>
-      </div>
+
     </header>
 
     <!-- Main Dynamic View Container -->
@@ -313,18 +314,18 @@
           <i data-lucide="pie-chart" class="w-5 h-5"></i>
           <span class="text-[11px] mt-0.5">التقسيم</span>
         </button>
-        <!-- Center Speed-Dial FAB -->
+        <!-- Center Clean FAB (Tap = Expense, Long-Press = Quick Dock) -->
         <div class="flex justify-center -mt-7 relative">
-          <div id="fabSpeedDial" class="hidden absolute bottom-16 left-1/2 -translate-x-1/2 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-2 flex flex-col gap-1.5 min-w-[165px] z-50">
-            <button type="button" data-sd-act="expense" class="w-full text-right px-3 py-2 rounded-xl bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-teal-300 text-xs font-extrabold">💸 مصروف جديد</button>
+          <div id="fabSpeedDial" class="hidden absolute bottom-16 left-1/2 -translate-x-1/2 bg-white/95 dark:bg-slate-800/95 backdrop-blur-md border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-2 flex flex-col gap-1.5 min-w-[175px] z-50">
+            <button type="button" data-sd-act="expense" class="w-full text-right px-3 py-2 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-xs font-extrabold">➖ تسجيل مصروف</button>
+            <button type="button" data-sd-act="income" class="w-full text-right px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">➕ إضافة دخل</button>
             <button type="button" data-sd-act="sms" class="w-full text-right px-3 py-2 rounded-xl bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 text-xs font-extrabold">📩 لصق رسالة بنك</button>
             <button type="button" data-sd-act="wallet" class="w-full text-right px-3 py-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 text-xs font-extrabold">🔁 تحويل محفظة</button>
-            <button type="button" data-sd-act="basket" class="w-full text-right px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">🛒 إضافة للسلة</button>
+            <button type="button" data-sd-act="basket" class="w-full text-right px-3 py-2 rounded-xl bg-brand-50 dark:bg-brand-900/40 text-brand-700 dark:text-teal-300 text-xs font-extrabold">🛒 إضافة للسلة</button>
           </div>
-          <button id="btnOpenAddExpense" type="button" aria-label="تسجيل مصروف جديد" class="w-14 h-14 rounded-full bg-gradient-to-tr from-brand-700 to-teal-500 text-white shadow-lg shadow-teal-700/35 flex items-center justify-center active:scale-95 transition border-4 border-white dark:border-slate-900">
+          <button id="btnOpenAddExpense" type="button" title="اضغط للتسجيل أو اضغط مطولاً للاختصارات" aria-label="تسجيل مصروف جديد" class="w-14 h-14 rounded-full bg-gradient-to-tr from-brand-700 to-teal-500 text-white shadow-lg flex items-center justify-center active:scale-95 transition border-4 border-white dark:border-slate-900">
             <i data-lucide="plus" class="w-7 h-7 stroke-[2.5]"></i>
           </button>
-          <button id="btnToggleSpeedDial" type="button" title="اختصارات سريعة" class="absolute -top-1 -left-1 w-5 h-5 rounded-full bg-slate-800 text-white text-[9px] font-black flex items-center justify-center shadow border border-white">▲</button>
         </div>
         <button type="button" data-tab="expenses" class="nav-btn flex flex-col items-center justify-center py-1 text-slate-400">
           <i data-lucide="receipt" class="w-5 h-5"></i>
@@ -363,7 +364,7 @@
   <div id="toastContainer"></div>
 
   <script>
-    const APP_VERSION = '6.2.0';
+    const APP_VERSION = '7.0.0';
     const APP_SHARE_URL = 'https://mahmoudbakry133-ctrl.github.io/Mahmoud-Nora/';
     const DIRECT_SALARY_ID = '__direct_salary__';
     function toPiasters(v) { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) : 0; }
@@ -1858,6 +1859,16 @@
       const allMonthKeys = Object.keys(state.months).sort().reverse();
 
       container.innerHTML = `
+        <!-- V7.0 Quick Control Strip -->
+        <section class="grid grid-cols-4 gap-1.5 bg-white dark:bg-slate-800 p-1.5 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm text-[10.5px] font-extrabold text-slate-700 dark:text-slate-200">
+          <button id="btnPrivacyMode" type="button" class="fintech-pill py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 hover:bg-slate-100 flex items-center justify-center gap-1">👁️ <span>الأرقام</span></button>
+          <button id="btnReadOnlyMode" type="button" class="fintech-pill py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 hover:bg-slate-100 flex items-center justify-center gap-1">🛡️ <span>مشاهدة</span></button>
+          <button id="btnPartnerAlerts" type="button" class="fintech-pill relative py-1.5 rounded-xl bg-slate-50 dark:bg-slate-900/70 hover:bg-slate-100 flex items-center justify-center gap-1">
+            ❤️ <span>تفاعلات</span>
+            <span id="partnerAlertsBadge" class="hidden min-w-[15px] h-3.5 px-1 rounded-full bg-rose-500 text-white text-[9px] font-black flex items-center justify-center">0</span>
+          </button>
+          <button id="btnLockApp" type="button" class="fintech-pill py-1.5 rounded-xl bg-rose-50 dark:bg-rose-950/30 text-rose-700 dark:text-rose-300 flex items-center justify-center gap-1">🔒 <span>قفل</span></button>
+        </section>
         <!-- Hero Wallet Card with Daily + Weekly Safe Spend -->
         <section class="hero-card bg-gradient-to-br from-brand-700 via-brand-800 to-slate-900 rounded-2xl p-4 text-white shadow-lg">
           <div class="flex items-center justify-between text-xs text-teal-100">
@@ -1918,44 +1929,29 @@
           </button>
         </section>
 
-        <!-- Decision Advisor Card -->
+        <!-- Unified Collapsible Smart Insights & Alerts -->
         ${(() => {
           const isHealthy = sum.forecastedEndBalance >= 0;
           const dailyDiff = Math.round(sum.dailyAverage - sum.dailySafe);
+          const totalAlCount = (sum.alerts ? sum.alerts.length : 0) + smartAlerts.length + (isHealthy ? 0 : 1);
           return `
-            <section class="rounded-2xl p-3 border ${isHealthy ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800' : 'bg-rose-50 dark:bg-rose-950/35 border-rose-200 dark:border-rose-800'}">
-              <div class="flex items-center justify-between gap-2">
+            <details class="rounded-2xl border ${isHealthy ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800' : 'bg-rose-50/70 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800'} p-3">
+              <summary class="flex items-center justify-between gap-2 cursor-pointer list-none">
                 <div class="text-xs font-extrabold ${isHealthy ? 'text-emerald-800 dark:text-emerald-300' : 'text-rose-800 dark:text-rose-300'}">
-                  ${isHealthy ? '🧭 مؤشر القرار: وضعك المالي آمن' : '🧭 تنبيه قرار: معدل الصرف أعلى من الدخل'}
+                  ${isHealthy ? '🧭 مؤشر مالي آمن' : '🧭 تنبيه: الصرف أعلى من الدخل'}
                 </div>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/70 dark:bg-slate-800 text-slate-700 dark:text-slate-200">متوسطك: ${fmt(sum.dailyAverage)} ج/يوم</span>
+                <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-white/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200">${totalAlCount > 0 ? totalAlCount + ' تنبيهات ▾' : 'التفاصيل ▾'}</span>
+              </summary>
+              <div class="mt-2 pt-2 border-t border-black/5 space-y-1.5 text-[11px]">
+                <div class="${isHealthy ? 'text-emerald-700 dark:text-emerald-200' : 'text-rose-700 dark:text-rose-200'}">
+                  ${sum.totalSpent === 0 ? 'ابدأ بتسجيل مصروفاتك لعرض توقع نهاية الشهر.' : isHealthy ? `متوقع توفر ${fmt(sum.forecastedEndBalance)} ج بنهاية الشهر (متوسطك ${fmt(sum.dailyAverage)} ج/يوم).` : `حاول تخفيض الصرف بنحو ${fmt(Math.max(0, dailyDiff))} ج/يوم لتجنب عجز ${fmt(Math.abs(sum.forecastedEndBalance))} ج.`}
+                </div>
+                ${(sum.alerts || []).slice(0, 4).map(al => `<div class="flex justify-between font-bold text-amber-800 dark:text-amber-300"><span>• ${escapeHtml(al.name)}</span><span>${fmt(al.spent)} / ${fmt(al.planned)} (${al.pct}%)</span></div>`).join('')}
+                ${smartAlerts.map(al => `<div class="font-bold text-rose-700 dark:text-rose-300">• ${escapeHtml(al)}</div>`).join('')}
               </div>
-              <div class="text-[11px] mt-1 ${isHealthy ? 'text-emerald-700 dark:text-emerald-200' : 'text-rose-700 dark:text-rose-200'}">
-                ${sum.totalSpent === 0
-                  ? 'ابدأ بتسجيل مصروفاتك اليومية ليعرض لك المؤشر توقع نهاية الشهر بدقة.'
-                  : isHealthy
-                    ? `بمعدلك الحالي متوقع توفر ${fmt(sum.forecastedEndBalance)} ج بنهاية الشهر (تقديري).`
-                    : `لتجنب عجز تقديري (${fmt(Math.abs(sum.forecastedEndBalance))} ج)، حاول تخفيض الصرف اليومي بنحو ${fmt(Math.max(0, dailyDiff))} ج/يوم.`}
-              </div>
-            </section>
+            </details>
           `;
         })()}
-
-        <!-- Smart Budget Alerts -->
-        ${sum.alerts.length > 0 ? `
-          <section class="bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 rounded-2xl p-3 space-y-1.5">
-            <div class="text-xs font-extrabold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
-              <i data-lucide="alert-triangle" class="w-4 h-4"></i>
-              <span>تنبيهات الميزانية الذكية</span>
-            </div>
-            ${sum.alerts.slice(0, 3).map(al => `
-              <div class="text-[11px] flex items-center justify-between ${al.over ? 'text-rose-700 dark:text-rose-300 font-bold' : 'text-amber-900 dark:text-amber-200'}">
-                <span>• ${escapeHtml(al.name)}</span>
-                <span>${fmt(al.spent)} / ${fmt(al.planned)} ج (${al.pct}%)</span>
-              </div>
-            `).join('')}
-          </section>
-        ` : ''}
 
         <!-- Unpaid Fixed Bills Reminder Strip -->
         ${(() => {
@@ -2140,6 +2136,10 @@
 
       document.getElementById('btnHeroSummary').addEventListener('click', () => { activeTab = 'summary'; renderAll(); });
       const heroSec = document.getElementById('btnHeroSummary').closest('section');
+      const pBtnD = document.getElementById('btnPrivacyMode');
+      if (pBtnD) pBtnD.onclick = () => { state.privacyMode = !state.privacyMode; localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); renderAll(); };
+      const lBtnD = document.getElementById('btnLockApp');
+      if (lBtnD) lBtnD.onclick = lockAndLogout;
       if (heroSec) heroSec.addEventListener('dblclick', () => {
         state.privacyMode = !state.privacyMode;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -2329,7 +2329,7 @@
               const barColor = spent > planned && planned > 0 ? 'bg-rose-500' : pct >= 80 ? 'bg-amber-500' : 'bg-brand-600';
               const cat = getCatById(b.catId);
               return `
-                <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50">
+                <div class="p-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50 shadow-sm" style="border-right: 4px solid ${cat.color}">
                   <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 min-w-0">
                       <span class="text-base">${cat.icon}</span>
@@ -2342,7 +2342,11 @@
                       </div>
                     </div>
                     <div class="text-left shrink-0">
-                      <div class="text-sm font-black text-slate-900 dark:text-white">${fmt(planned)} <span class="text-[10px] font-semibold text-slate-400">ج</span></div>
+                      <div class="flex items-center gap-1">
+                        <button type="button" data-bud-step="-100" data-bud-id="${escapeHtml(b.id)}" class="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-black flex items-center justify-center hover:bg-rose-100">−</button>
+                        <div class="text-sm font-black text-slate-900 dark:text-white min-w-[54px] text-center">${fmt(planned)} <span class="text-[10px] font-semibold text-slate-400">ج</span></div>
+                        <button type="button" data-bud-step="100" data-bud-id="${escapeHtml(b.id)}" class="w-6 h-6 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-black flex items-center justify-center hover:bg-emerald-100">+</button>
+                      </div>
                     </div>
                   </div>
                   <div class="mt-2">
@@ -2439,6 +2443,14 @@
           });
         });
       });
+      container.querySelectorAll('[data-bud-step]').forEach(btn => btn.addEventListener('click', () => {
+        const b = (month.budgets || []).find(x => x.id === btn.dataset.budId);
+        if (!b) return;
+        const delta = Number(btn.dataset.budStep) || 0;
+        b.planned = Math.max(0, (Number(b.planned) || 0) + delta);
+        b.updatedAt = new Date().toISOString();
+        saveState(); renderAll();
+      }));
       container.querySelectorAll('[data-spend-budget-now]').forEach(btn => {
         btn.addEventListener('click', () => {
           const b = (month.budgets || []).find(x => x.id === btn.dataset.spendBudgetNow);
@@ -7297,6 +7309,9 @@
             <button type="button" id="btnToggleMiniCalc" class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg bg-brand-50 dark:bg-brand-900/50 text-brand-700 dark:text-teal-300">🧮 آلة حاسبة</button>
           </div>
           <input id="expAmountInput" type="number" inputmode="decimal" step="0.5" value="${existingExp ? existingExp.amount : ''}" placeholder="0" class="w-full px-3.5 py-2.5 text-xl font-extrabold text-brand-800 dark:text-teal-300 bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-brand-600" />
+          <div class="grid grid-cols-5 gap-1 pt-1">
+            ${[-50, -10, 10, 50, 100].map(d => `<button type="button" data-amt-step="${d}" class="py-1 rounded-lg ${d < 0 ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300' : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'} text-[11px] font-black">${d > 0 ? '+' + d : d}</button>`).join('')}
+          </div>
           <div id="expMiniCalcBox" class="hidden mt-2 p-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 space-y-1.5">
             <input id="expMiniCalcExpr" type="text" readonly placeholder="0" class="w-full px-2.5 py-1.5 text-sm font-black text-left bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700" dir="ltr" />
             <div class="grid grid-cols-4 gap-1" dir="ltr">
@@ -7414,6 +7429,12 @@
       if (btnSplit) btnSplit.addEventListener('click', () => {
         document.getElementById('expSplitBox').classList.toggle('hidden');
       });
+      document.querySelectorAll('[data-amt-step]').forEach(b => b.addEventListener('click', () => {
+        const inp = document.getElementById('expAmountInput');
+        if (!inp) return;
+        const cur = parseFloat(inp.value) || 0;
+        inp.value = Math.max(0, cur + Number(b.dataset.amtStep));
+      }));
       const btnSms = document.getElementById('btnParseSmsExp');
       if (btnSms) btnSms.addEventListener('click', () => document.getElementById('expSmsBox').classList.toggle('hidden'));
       const btnApplySms = document.getElementById('btnApplySmsParse');
@@ -8112,7 +8133,7 @@ document.getElementById('btnToggleMiniCalc').addEventListener('click', () => {
 
     document.getElementById('btnSwitchUser').addEventListener('click', openSwitchUserModal);
     document.getElementById('btnOpenDrawer').addEventListener('click', openAppDrawer);
-    document.getElementById('btnPrivacyMode').addEventListener('click', () => {
+    if (document.getElementById('btnPrivacyMode')) document.getElementById('btnPrivacyMode').addEventListener('click', () => {
       state.privacyMode = !state.privacyMode;
       saveState(true);
       renderAll();
@@ -8120,7 +8141,7 @@ document.getElementById('btnToggleMiniCalc').addEventListener('click', () => {
     });
     document.getElementById('btnCloseDrawer').addEventListener('click', closeAppDrawer);
     document.getElementById('appDrawerOverlay').addEventListener('click', (e) => { if (e.target.id === 'appDrawerOverlay') closeAppDrawer(); });
-      document.getElementById('btnLockApp').addEventListener('click', lockAndLogout);
+      if (document.getElementById('btnLockApp')) document.getElementById('btnLockApp').addEventListener('click', lockAndLogout);
     document.getElementById('btnAddMonth').addEventListener('click', openAddMonthModal);
     document.getElementById('btnOpenAddExpense').addEventListener('click', () => openExpenseModal());
     document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -8170,15 +8191,19 @@ document.getElementById('btnToggleMiniCalc').addEventListener('click', () => {
     })();
 
     (function initV6Pro() {
-      const sdBtn = document.getElementById('btnToggleSpeedDial');
+      const fabBtn = document.getElementById('btnOpenAddExpense');
       const sdMenu = document.getElementById('fabSpeedDial');
-      if (sdBtn && sdMenu) {
-        sdBtn.addEventListener('click', (e) => { e.stopPropagation(); sdMenu.classList.toggle('hidden'); });
-        document.addEventListener('click', () => sdMenu.classList.add('hidden'));
+      if (fabBtn && sdMenu) {
+        let lpTimer = null;
+        fabBtn.addEventListener('touchstart', () => { lpTimer = setTimeout(() => { sdMenu.classList.remove('hidden'); }, 420); }, { passive: true });
+        fabBtn.addEventListener('touchend', () => clearTimeout(lpTimer), { passive: true });
+        fabBtn.addEventListener('contextmenu', (e) => { e.preventDefault(); sdMenu.classList.remove('hidden'); });
+        document.addEventListener('click', (e) => { if (!sdMenu.contains(e.target) && e.target !== fabBtn) sdMenu.classList.add('hidden'); });
         sdMenu.querySelectorAll('[data-sd-act]').forEach(b => b.addEventListener('click', () => {
           sdMenu.classList.add('hidden');
           const act = b.dataset.sdAct;
           if (act === 'expense') openExpenseModal();
+          else if (act === 'income') openIncomeModal();
           else if (act === 'sms') { openExpenseModal(); setTimeout(() => { const sb = document.getElementById('expSmsBox'); if (sb) sb.classList.remove('hidden'); }, 80); }
           else if (act === 'wallet') { activeTab = 'wallets'; renderAll(); }
           else if (act === 'basket') { activeTab = 'basket'; renderAll(); }
