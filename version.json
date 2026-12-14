@@ -1,5 +1,5 @@
 {
-  "version": "4.1.0",
+  "version": "4.2.0",
   "build": "20261214",
-  "notes": "V4.1 Pro: Fixed Debt Breakdown (عاجل/آجل/أقساط), Clean Non-Truncated Header, Budget Health Score (100/100), Wallets & Transfers"
+  "notes": "V4.2 World-Class: Fixed Sync Tab-Reset Bug, 9-Color Dynamic Themes, Custom Category Creator, Last 7 Days Chart & Multi-Month Cash Flow Table"
 }

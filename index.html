@@ -24,7 +24,7 @@
         extend: {
           fontFamily: { sans: ['Cairo', 'system-ui', '-apple-system', 'sans-serif'] },
           colors: {
-            brand: { 50: '#f0fdfa', 100: '#ccfbf1', 200: '#99f6e4', 500: '#14b8a6', 600: '#0d9488', 700: '#0f766e', 800: '#115e59', 900: '#134e4a' }
+            brand: { 50: 'var(--b-50, #f0fdfa)', 100: 'var(--b-100, #ccfbf1)', 200: 'var(--b-200, #99f6e4)', 500: 'var(--b-500, #14b8a6)', 600: 'var(--b-600, #0d9488)', 700: 'var(--b-700, #0f766e)', 800: 'var(--b-800, #115e59)', 900: 'var(--b-900, #134e4a)' }
           }
         }
       }
@@ -310,7 +310,7 @@
   <div id="toastContainer"></div>
 
   <script>
-    const APP_VERSION = '4.1.0';
+    const APP_VERSION = '4.2.0';
     const APP_SHARE_URL = 'https://mahmoudbakry133-ctrl.github.io/Mahmoud-Nora/';
     const DIRECT_SALARY_ID = '__direct_salary__';
     function toPiasters(v) { const n = Number(v); return Number.isFinite(n) ? Math.round(n * 100) : 0; }
@@ -983,8 +983,25 @@
       }
     }
 
+    const THEME_PALETTES = {
+      teal:    { label: 'تيل (الافتراضي)', 50:'#f0fdfa', 100:'#ccfbf1', 200:'#99f6e4', 500:'#14b8a6', 600:'#0d9488', 700:'#0f766e', 800:'#115e59', 900:'#134e4a' },
+      indigo:  { label: 'نيلي ملكي',       50:'#eef2ff', 100:'#e0e7ff', 200:'#c7d2fe', 500:'#6366f1', 600:'#4f46e5', 700:'#4338ca', 800:'#3730a3', 900:'#312e81' },
+      emerald: { label: 'زمردي',           50:'#ecfdf5', 100:'#d1fae5', 200:'#a7f3d0', 500:'#10b981', 600:'#059669', 700:'#047857', 800:'#065f46', 900:'#064e3b' },
+      sky:     { label: 'أزرق سماوي',      50:'#f0f9ff', 100:'#e0f2fe', 200:'#bae6fd', 500:'#0ea5e9', 600:'#0284c7', 700:'#0369a1', 800:'#075985', 900:'#0c4a6e' },
+      violet:  { label: 'بنفسجي',          50:'#f5f3ff', 100:'#ede9fe', 200:'#ddd6fe', 500:'#8b5cf6', 600:'#7c3aed', 700:'#6d28d9', 800:'#5b21b6', 900:'#4c1d95' },
+      rose:    { label: 'وردي أنيق',       50:'#fff1f2', 100:'#ffe4e6', 200:'#fecdd3', 500:'#f43f5e', 600:'#e11d48', 700:'#be123c', 800:'#9f1239', 900:'#881337' },
+      amber:   { label: 'ذهبي دافئ',       50:'#fffbeb', 100:'#fef3c7', 200:'#fde68a', 500:'#f59e0b', 600:'#d97706', 700:'#b45309', 800:'#92400e', 900:'#78350f' },
+      orange:  { label: 'برتقالي عصري',    50:'#fff7ed', 100:'#ffedd5', 200:'#fed7aa', 500:'#f97316', 600:'#ea580c', 700:'#c2410c', 800:'#9a3412', 900:'#7c2d12' },
+      slate:   { label: 'كحلي كلاسيك',     50:'#f8fafc', 100:'#f1f5f9', 200:'#e2e8f0', 500:'#64748b', 600:'#475569', 700:'#334155', 800:'#1e293b', 900:'#0f172a' }
+    };
+
     function applyTheme() {
       document.documentElement.classList.toggle('dark', !!state.darkMode);
+      const pal = THEME_PALETTES[state.themeColor] || THEME_PALETTES.teal;
+      const root = document.documentElement.style;
+      [50, 100, 200, 500, 600, 700, 800, 900].forEach(k => root.setProperty('--b-' + k, pal[k]));
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', pal[700]);
     }
 
     function getCurrentMonth() {
@@ -1074,8 +1091,69 @@
         .replace(/'/g, '&#39;');
     }
 
+    function getAllCategories() {
+      const custom = Array.isArray(state.userCategories) ? state.userCategories : [];
+      return [...BASE_CATALOG.slice(0, -1), ...custom, BASE_CATALOG[BASE_CATALOG.length - 1]];
+    }
+
     function getCatById(id) {
-      return BASE_CATALOG.find(c => c.id === id) || BASE_CATALOG[BASE_CATALOG.length - 1];
+      return getAllCategories().find(c => c.id === id) || BASE_CATALOG[BASE_CATALOG.length - 1];
+    }
+
+    function openCreateCategoryModal() {
+      const icons = ['🛍️', '🍔', '🏠', '🚗', '💊', '🎓', '✈️', '🎁', '💡', '📱', '🐾', '🎮', '🏋️', '💄', '🔧', '💰'];
+      const colors = ['#0d9488', '#4f46e5', '#059669', '#e11d48', '#d97706', '#0284c7', '#7c3aed', '#475569'];
+      let selIcon = icons[0], selColor = colors[0];
+      showModal(`
+        <div class="p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-800 dark:text-slate-100">✨ إنشاء فئة مخصصة</h3>
+            <button type="button" onclick="closeModal()" class="p-1 rounded-full bg-slate-100 dark:bg-slate-700"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+          <input id="ncName" type="text" placeholder="اسم الفئة (مثال: القهوة، الجيم، مستلزمات المطبخ...)" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-900 font-bold" />
+          <div>
+            <div class="text-[11px] font-bold text-slate-500 mb-1.5">اختر أيقونة:</div>
+            <div class="grid grid-cols-8 gap-1.5">
+              ${icons.map((ic, i) => `<button type="button" data-nc-ic="${ic}" class="nc-ic-btn h-8 rounded-lg border text-base flex items-center justify-center ${i === 0 ? 'border-brand-600 bg-brand-50' : 'border-slate-200 dark:border-slate-700'}">${ic}</button>`).join('')}
+            </div>
+          </div>
+          <div>
+            <div class="text-[11px] font-bold text-slate-500 mb-1.5">اختر اللون:</div>
+            <div class="flex gap-2 flex-wrap">
+              ${colors.map((cl, i) => `<button type="button" data-nc-cl="${cl}" class="nc-cl-btn w-7 h-7 rounded-full border-2 ${i === 0 ? 'border-slate-900 scale-110' : 'border-transparent'}" style="background:${cl}"></button>`).join('')}
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="button" id="ncSaveBtn" class="flex-1 py-2.5 rounded-xl bg-brand-700 text-white text-xs font-extrabold">إضافة الفئة</button>
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-700 text-xs font-bold">إلغاء</button>
+          </div>
+        </div>
+      `);
+      document.querySelectorAll('.nc-ic-btn').forEach(b => b.addEventListener('click', () => {
+        selIcon = b.dataset.ncIc;
+        document.querySelectorAll('.nc-ic-btn').forEach(x => x.className = 'nc-ic-btn h-8 rounded-lg border text-base flex items-center justify-center border-slate-200 dark:border-slate-700');
+        b.className = 'nc-ic-btn h-8 rounded-lg border text-base flex items-center justify-center border-brand-600 bg-brand-50';
+      }));
+      document.querySelectorAll('.nc-cl-btn').forEach(b => b.addEventListener('click', () => {
+        selColor = b.dataset.ncCl;
+        document.querySelectorAll('.nc-cl-btn').forEach(x => x.classList.remove('border-slate-900', 'scale-110'));
+        b.classList.add('border-slate-900', 'scale-110');
+      }));
+      document.getElementById('ncSaveBtn').addEventListener('click', () => {
+        const name = document.getElementById('ncName').value.trim();
+        if (!name) { showToast('اكتب اسم الفئة', 'error'); return; }
+        if (!Array.isArray(state.userCategories)) state.userCategories = [];
+        state.userCategories.push({
+          id: 'ucat_' + Date.now(),
+          name,
+          icon: selIcon,
+          color: selColor,
+          defaultBudgetName: name,
+          subcategories: [{ name: name, items: [name] }]
+        });
+        logActivity(`أنشأ فئة مخصصة جديدة "${name}"`);
+        saveState(); closeModal(); renderAll(); showToast(`تمت إضافة فئة "${name}"`);
+      });
     }
 
     function showToast(msg, type = 'success') {
@@ -1273,9 +1351,17 @@
           };
           state.sync.lastSyncAt = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
           saveState(true);
-          // Avoid closing an open modal while user is typing
+          // Never interrupt active typing, open drawer, open modal, or interactive analysis/bot/calc pages on background sync
           const modalOpen = !document.getElementById('modalContainer').classList.contains('hidden');
-          if (isAuthenticated && !modalOpen) renderAll();
+          const drawerOpen = !document.getElementById('appDrawerOverlay').classList.contains('hidden');
+          const ae = document.activeElement;
+          const isTyping = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT');
+          const busyPages = ['analytics', 'calculator', 'aibot', 'reports'];
+          if (isAuthenticated && !modalOpen && !drawerOpen && (showMsg || (!isTyping && !busyPages.includes(activeTab)))) {
+            const prevY = window.scrollY;
+            renderAll();
+            if (!showMsg) window.scrollTo(0, prevY);
+          }
           updateSyncIndicator('ok', 'متزامن ' + state.sync.lastSyncAt);
           if (showMsg) showToast('تم التحديث والمزامنة السحابية بنجاح');
         } else {
@@ -2653,6 +2739,7 @@
     // =========================================================================
     let reportsSubTab = 'summary'; // summary | analytics | comparisons | calculator
     function renderReportsHubTab(container, forceSub = null) {
+      destroyCharts();
       if (forceSub) reportsSubTab = forceSub;
       const tabs = [
         { id: 'summary', label: '📋 ملخص الشهر' },
@@ -2746,6 +2833,62 @@
           type: 'bar',
           data: { labels: top6.map(b => b.name.slice(0, 14)), datasets: [{ label: 'المخطط', data: top6.map(b => Number(b.planned) || 0), backgroundColor: '#94a3b8' }, { label: 'الفعلي', data: top6.map(b => sum.byBudget[b.id] || 0), backgroundColor: '#0d9488' }] },
           options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', rtl: true, labels: { color: textColor, font: { family: 'Cairo', size: 11 } } } } }
+        });
+      }
+
+      // Append Last 7 Days Bar Chart + Multi-Month Cash Flow Table
+      const extraWrap = document.createElement('div');
+      extraWrap.className = 'space-y-3';
+      const todayStr = getCairoTodayStr();
+      const last7 = [];
+      for (let offset = 6; offset >= 0; offset--) {
+        const d = new Date(todayStr + 'T12:00:00Z');
+        d.setUTCDate(d.getUTCDate() - offset);
+        const ds = d.toISOString().slice(0, 10);
+        const daySum = fromPiasters((month.expenses || []).filter(e => e.date === ds && e.kind !== 'transfer').reduce((a, e) => a + toPiasters(e.isRefund ? -e.amount : e.amount), 0));
+        last7.push({ label: ds.slice(5), total: daySum });
+      }
+      const mKeysSorted = Object.keys(state.months || {}).sort().reverse().slice(0, 6);
+      extraWrap.innerHTML = `
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm">
+          <h3 class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-2">📆 مصاريف آخر 7 أيام</h3>
+          <div class="h-40"><canvas id="rep7DaysChart"></canvas></div>
+        </section>
+        <section class="bg-white dark:bg-slate-800 rounded-2xl p-3.5 border border-slate-200 dark:border-slate-700 shadow-sm overflow-x-auto">
+          <h3 class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-2">📊 جدول التدفق النقدي للشهور</h3>
+          <table class="w-full text-[11px] text-right">
+            <thead>
+              <tr class="text-slate-400 border-b border-slate-100 dark:border-slate-700">
+                <th class="py-1.5">الشهر</th><th class="py-1.5">الدخل</th><th class="py-1.5">المصروف</th><th class="py-1.5">الصافي</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
+              ${mKeysSorted.map(k => {
+                const m = state.months[k];
+                const ms = calcMonthSummary(m);
+                return `
+                  <tr>
+                    <td class="py-1.5 font-bold text-slate-700 dark:text-slate-200">${escapeHtml(m.label || m.name)}</td>
+                    <td class="py-1.5 text-emerald-600 font-bold">${fmt(ms.totalIncome)}</td>
+                    <td class="py-1.5 text-rose-600 font-bold">${fmt(ms.totalSpent)}</td>
+                    <td class="py-1.5 font-black ${ms.remaining >= 0 ? 'text-brand-700 dark:text-teal-300' : 'text-rose-600'}">${fmt(ms.remaining)}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </section>
+      `;
+      container.appendChild(extraWrap);
+      const ctx7 = document.getElementById('rep7DaysChart');
+      if (ctx7 && window.Chart) {
+        chartInstances.rep7 = new Chart(ctx7, {
+          type: 'bar',
+          data: {
+            labels: last7.map(x => x.label),
+            datasets: [{ label: 'المصروف (ج)', data: last7.map(x => x.total), backgroundColor: '#ef4444', borderRadius: 6 }]
+          },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
         });
       }
     }
@@ -4998,6 +5141,21 @@
               ${state.darkMode ? 'مفعّل 🌙' : 'إيقاف ☀️'}
             </button>
           </div>
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-700">
+            <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100 mb-2">🎨 لون التطبيق المفضل (9 ألوان)</div>
+            <div class="flex flex-wrap gap-2">
+              ${Object.entries(THEME_PALETTES).map(([k, p]) => `
+                <button type="button" data-theme-color="${k}" title="${escapeHtml(p.label)}" class="w-8 h-8 rounded-full border-2 transition ${ (state.themeColor || 'teal') === k ? 'border-slate-900 dark:border-white scale-110 ring-2 ring-offset-1 ring-slate-400' : 'border-transparent opacity-85 hover:opacity-100' }" style="background:${p[600]}"></button>
+              `).join('')}
+            </div>
+          </div>
+          <div class="pt-2 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-extrabold text-slate-800 dark:text-slate-100">✨ الفئات المخصصة</div>
+              <div class="text-[11px] text-slate-400">أضف فئة بأيقونة ولون من اختيارك</div>
+            </div>
+            <button type="button" id="btnOpenCustomCat" class="px-3 py-1.5 rounded-xl bg-brand-50 dark:bg-brand-900/50 text-brand-700 dark:text-teal-300 text-xs font-extrabold">+ فئة جديدة</button>
+          </div>
           <button type="button" id="btnLogoutNow" class="w-full py-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-900 text-xs font-extrabold flex items-center justify-center gap-1.5">
             <i data-lucide="log-out" class="w-4 h-4"></i>
             <span>تسجيل الخروج والعودة لشاشة الرقم السري</span>
@@ -5081,6 +5239,14 @@
       });
 
       document.getElementById('btnToggleDark').addEventListener('click', () => { state.darkMode = !state.darkMode; saveState(true); renderAll(); });
+      container.querySelectorAll('[data-theme-color]').forEach(btn => btn.addEventListener('click', () => {
+        state.themeColor = btn.dataset.themeColor;
+        saveState(true);
+        renderAll();
+        showToast('تم تغيير لون التطبيق');
+      }));
+      const btnCustomCat = document.getElementById('btnOpenCustomCat');
+      if (btnCustomCat) btnCustomCat.addEventListener('click', openCreateCategoryModal);
       document.getElementById('btnLogoutNow').addEventListener('click', lockAndLogout);
 
       document.getElementById('btnPwaInstall').addEventListener('click', async () => {
